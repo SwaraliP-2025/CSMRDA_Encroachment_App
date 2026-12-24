@@ -135,10 +135,10 @@ export function getAlerts(cases: Case[], now: number): AlertItem[] {
           ? `Khulasa received but not justified (${c.khulasa.tippani || 'see tippani'}).`
           : 'No khulasa received.';
         out.push({ ...base, key: `${c.id}-1-exp`, kind: 'ISSUE_2',
-          title: chooseLanguage('नोटीस 1 ची मुदत संपली: नोटीस 2 जारी करा', 'Notice 1 expired: issue Notice 2'),
+          title: chooseLanguage('नोटीस 1 ची मुदत संपली: अनुपालन तपासा', 'Notice 1 expired: review compliance'),
           message: chooseLanguage(
-            `10 दिवसांची मुदत संपली. ${khulasaMarathi} 7 दिवसांची नोटीस 2 जारी करा.`,
-            `10 days are over. ${khulasaEnglish} Issue Notice 2 (7 days).`,
+            `10 दिवसांची मुदत संपली. ${khulasaMarathi} स्थळ तपासा; अनुपालन झाले असल्यास प्रकरण बंद करा, अन्यथा तपासणी नोंदवून नोटीस 2 विचारात घ्या.`,
+            `The 10-day period ended. ${khulasaEnglish} Inspect the site; close the case if compliant, otherwise record the review before considering Notice 2.`,
           ) });
       } else if (n.no === 2) {
         const response = c.compliance[2];
@@ -158,17 +158,17 @@ export function getAlerts(cases: Case[], now: number): AlertItem[] {
               ? 'Other citizen action was recorded.'
               : 'No citizen action has been recorded.';
         out.push({ ...base, key: `${c.id}-2-exp`, kind: 'ISSUE_3',
-          title: chooseLanguage('नोटीस 2 ची मुदत संपली: तपासणी करून नोटीस 3 जारी करा', 'Notice 2 expired: review and issue Notice 3'),
+          title: chooseLanguage('नोटीस 2 ची मुदत संपली: अनुपालन तपासा', 'Notice 2 expired: review compliance'),
           message: chooseLanguage(
-            `7 दिवसांची मुदत संपली. ${responseMarathi} प्रकरण निकाली नसेल तर 24 तासांची नोटीस 3 जारी करा.`,
-            `The 7-day period has ended. ${responseEnglish} If the matter is not resolved, issue Notice 3 (24 hours).`,
+            `7 दिवसांची मुदत संपली. ${responseMarathi} स्थळ तपासा; अनुपालन असल्यास प्रकरण बंद करा, अन्यथा तपासणी नोंदवून नोटीस 3 विचारात घ्या. नगररचना विभागाचा प्रलंबित निर्णय मुदत थांबवत नाही.`,
+            `The 7-day period has ended. ${responseEnglish} Inspect the site; close the case if compliant, otherwise record the review before considering Notice 3. A pending Town Planning decision does not pause the deadline.`,
           ) });
       } else {
         out.push({ ...base, key: `${c.id}-3-exp`, kind: 'PANCHNAMA',
-          title: chooseLanguage('नोटीस 3 ची मुदत संपली: पंचनामा करा', 'Notice 3 expired: proceed to panchnama'),
+          title: chooseLanguage('नोटीस 3 ची मुदत संपली: अनुपालन तपासा', 'Notice 3 expired: review compliance'),
           message: chooseLanguage(
-            '24 तासांत अनुपालन झाले नाही. पंचनामा तयार करून कारवाई करा.',
-            '24 hours are over without compliance. Prepare panchnama and take action.',
+            '24 तासांची मुदत संपली. स्थळ तपासून अनुपालन नोंदवा; अनुपालन झाले असल्यास प्रकरण बंद करा, अन्यथा पंचनामा करा.',
+            'The 24-hour period ended. Inspect the site and record compliance; close the case if compliant, otherwise proceed to panchnama.',
           ) });
       }
     } else if (n.dueAt - now <= DAY && n.no !== 3) {

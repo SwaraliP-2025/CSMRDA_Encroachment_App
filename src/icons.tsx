@@ -1,7 +1,7 @@
 import React from 'react';
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 
-export type IconName = 'dashboard' | 'alerts' | 'cases' | 'compliance' | 'property' | 'check' | 'file';
+export type IconName = 'dashboard' | 'alerts' | 'cases' | 'compliance' | 'property' | 'check' | 'file' | 'menu';
 
 export function Icon({ name, size = 20, color = '#14233B' }: { name: IconName; size?: number; color?: string }) {
   const common = { fill: 'none' as const, stroke: color, strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
@@ -34,6 +34,11 @@ export function Icon({ name, size = 20, color = '#14233B' }: { name: IconName; s
       {name === 'file' && <>
         <Path {...common} d="M6 3h8l5 5v13H6z" />
         <Path {...common} d="M14 3v6h5M9 13h7M9 17h7" />
+      </>}
+      {name === 'menu' && <>
+        <Line {...common} x1="3" y1="6" x2="21" y2="6" />
+        <Line {...common} x1="3" y1="12" x2="21" y2="12" />
+        <Line {...common} x1="3" y1="18" x2="21" y2="18" />
       </>}
     </Svg>
   );

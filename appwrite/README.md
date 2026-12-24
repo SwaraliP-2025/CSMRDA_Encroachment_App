@@ -97,6 +97,8 @@ All mobile and GIS requests execute `csmrda-api` with an Appwrite-authenticated 
 
 Case payloads store GPS-tagged site-photo metadata and the private First Notice file ID. The dashboard's `first_notice_count` is derived from saved Notice 1 entries, so a pending case does not count until its PDF upload succeeds and the issued notice is saved to the case record.
 
+After a notice expires, the officer must record a site compliance review before issuing the next notice or starting a panchnama. A compliant result closes the case; a non-compliant result unlocks the next manual action. The API checks the saved review and its timestamp as well as the deadline, so a client cannot advance the notice stage without that review. A pending Town Planning regularisation request does not pause Notice 2's seven-day period; the officer records the review after expiry and may proceed to Notice 3 if the violation remains.
+
 For a separate dashboard, call the Function using a dedicated read-only `viewer` account from the dashboard's trusted server. Never store its credentials in browser JavaScript or the APK. The `dashboard.summary` response has this shape:
 
 ```json
@@ -143,5 +145,6 @@ Notice totals combine app cases and historical legacy records. A migration/merge
 5. Test inspection PDF upload, failure cleanup, cross-device download, and the GIS notice-PDF flow.
 6. Exercise dashboard counts against a known small dataset and confirm notice numbers match manually calculated results.
 7. Test a backup restore in a non-production project before importing real records.
+8. Verify notice escalation and panchnama are rejected without a saved post-expiry site review; verify a compliant review closes the case and a non-compliant review permits only the next manual action.
 
 The client currently keeps general photo/video evidence files on the capturing device; only evidence metadata is synchronized. First Notice site photos are embedded in the private A4 PDF uploaded to `inspection-documents`; the case record stores its Appwrite file ID and GPS metadata. Shared standalone evidence storage and retention policy require a separately approved implementation. Official parcel geometry is also separate from Appwrite records: Mauje + Gat/Gut search can highlight only verified polygons already imported into the GIS.

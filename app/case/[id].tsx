@@ -8,6 +8,7 @@ import { ComplianceForm } from '../../src/ComplianceForm';
 import { MediaEvidenceSection } from '../../src/MediaEvidenceSection';
 import { NoticeDocumentActions } from '../../src/NoticeDocumentActions';
 import { FirstNoticeIssueActions } from '../../src/FirstNoticeIssueActions';
+import { NoticeExpiryReview } from '../../src/NoticeExpiryReview';
 import { currentNotice, DOC_CHECKLIST, DOC_CHECKLIST_MR, fmtDate, fmtRemaining, formatTimelineText, NOTICE_NAME, NOTICE_PERIOD_LABEL } from '../../src/rules';
 import { Case } from '../../src/types';
 import { canWrite, useAuthStore } from '../../src/auth';
@@ -59,6 +60,7 @@ function Panchnama({ c, expired }: { c: Case; expired: boolean }) {
   useLanguageStore((s) => s.language);
   const start = useStore((s) => s.startPanchnama);
   const recordAction = useStore((s) => s.recordAction);
+  const review = c.noticeReviews?.[3];
   const [note, setNote] = useState('');
   if (c.status === 'panchnama') {
     return (
@@ -73,9 +75,16 @@ function Panchnama({ c, expired }: { c: Case; expired: boolean }) {
   return (
     <Card>
       <H>{bilingual('पंचनामा', 'Panchnama')}</H>
-      <T muted>{bilingual('नोटीस 3 ची (24 तासांची) मुदत संपल्यानंतर उपलब्ध.', 'Available once Notice 3 (24 hours) has expired.')}</T>
+      <T muted>{bilingual(
+        'नोटीस 3 ची (24 तासांची) मुदत संपल्यानंतर आणि अनुपालन तपासणीत उल्लंघन कायम असल्याची नोंद झाल्यानंतर उपलब्ध.',
+        'Available after Notice 3 expires and the compliance review records that the violation remains.',
+      )}</T>
       <Field label={bilingual('पंचनामा नोंद', 'Panchnama note')} value={note} onChangeText={setNote} multiline />
-      <Btn label={bilingual('पंचनामा नोंदवा', 'Record panchnama')} disabled={!expired} onPress={() => Alert.alert(start(c.id, note).msg)} />
+      <Btn label={bilingual('पंचनामा नोंदवा', 'Record panchnama')} disabled={!expired || review?.complied !== false} onPress={() => {
+        void start(c.id, note)
+          .then((result) => Alert.alert(result.msg))
+          .catch((error: unknown) => Alert.alert(bilingual('पंचनामा जतन झाले नाही', 'Panchnama was not saved'), error instanceof Error ? error.message : String(error)));
+      }} />
     </Card>
   );
 }
@@ -92,6 +101,7 @@ export default function CaseScreen() {
 
   const cur = currentNotice(c);
   const expired = c.status === 'open' && !!cur && now >= cur.dueAt;
+  const currentReview = cur ? c.noticeReviews?.[cur.no] : undefined;
   const village = VILLAGES.find((item) => item.nameEn === c.village || item.nameMr === c.village);
   const villageName = villageDisplayName(c.village, language);
   const talukaName = language === 'mr' ? village?.talukaMr ?? c.taluka : village?.talukaEn ?? c.taluka;
@@ -165,6 +175,7 @@ export default function CaseScreen() {
           <FirstNoticeIssueActions caseRecord={c} />
         </Card>
       )}
+      {writable && expired && cur && <NoticeExpiryReview caseRecord={c} noticeNo={cur.no} />}
 
       {c.inspection && (
         <Card>
@@ -217,11 +228,15 @@ export default function CaseScreen() {
       {writable && expired && cur && cur.no < 3 && (
         <Card style={{ backgroundColor: '#FDECEA', borderColor: colors.red }}>
           <T bold style={{ color: colors.red }}>{language === 'mr'
-            ? `नोटीस ${cur.no} ची मुदत संपली. नोटीस ${cur.no + 1} जारी करा.`
-            : `Notice ${cur.no} expired. Issue Notice ${cur.no + 1}.`}</T>
-          <Btn label={language === 'mr'
+            ? `नोटीस ${cur.no} ची मुदत संपली. तपासणी नोंदवल्यानंतरच नोटीस ${cur.no + 1} जारी करा.`
+            : `Notice ${cur.no} expired. Record the compliance review before issuing Notice ${cur.no + 1}.`}</T>
+          <Btn disabled={currentReview?.complied !== false} label={language === 'mr'
             ? `नोटीस ${cur.no + 1} जारी करा (${NOTICE_PERIOD_LABEL[(cur.no + 1) as 2 | 3].mr})`
-            : `Issue Notice ${cur.no + 1} (${NOTICE_PERIOD_LABEL[(cur.no + 1) as 2 | 3].en})`} onPress={() => Alert.alert(issueNext(c.id).msg)} />
+            : `Issue Notice ${cur.no + 1} (${NOTICE_PERIOD_LABEL[(cur.no + 1) as 2 | 3].en})`} onPress={() => {
+              void issueNext(c.id)
+                .then((result) => Alert.alert(result.msg))
+                .catch((error: unknown) => Alert.alert(bilingual('नोटीस जारी झाली नाही', 'Notice was not issued'), error instanceof Error ? error.message : String(error)));
+            }} />
         </Card>
       )}
 

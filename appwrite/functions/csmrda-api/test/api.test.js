@@ -7,6 +7,7 @@ import {
   legacyRecord,
   noticeCounts,
   validateCasePayload,
+  validateCaseTransition,
   villageStatistics,
 } from '../src/index.js';
 
@@ -160,4 +161,66 @@ test('First Notice count changes only when its saved notice record is present', 
     notices: [{ no: 1, noticeId: 'N1-CS-2026-002', issuedAt: 100, dueAt: 200, storagePath: 'private-file-id' }],
   };
   assert.equal(noticeCounts([issued], []).byNoticeNumber['1'], 1);
+});
+
+test('notice escalation requires a saved post-expiry non-compliance review', () => {
+  const notice1 = { no: 1, issuedAt: 0, dueAt: 1_000 };
+  const existing = { status: 'open', notices: [notice1] };
+  const next = {
+    status: 'open',
+    notices: [notice1, { no: 2, issuedAt: 1_001, dueAt: 2_000 }],
+  };
+
+  assert.throws(() => validateCaseTransition(existing, next, 1_001), /post-expiry non-compliance review/);
+  assert.throws(() => validateCaseTransition({
+    ...existing,
+    noticeReviews: { 1: { checkedAt: 1_000, complied: true, tippani: 'Compliant' } },
+  }, next, 1_001), /post-expiry non-compliance review/);
+  assert.doesNotThrow(() => validateCaseTransition({
+    ...existing,
+    noticeReviews: { 1: { checkedAt: 1_000, complied: false, tippani: 'Violation remains' } },
+  }, next, 1_001));
+  assert.throws(() => validateCaseTransition({
+    ...existing,
+    noticeReviews: { 1: { checkedAt: 999, complied: false, tippani: 'Checked early' } },
+  }, next, 1_001), /post-expiry non-compliance review/);
+});
+
+test('case payload accepts a valid post-expiry review and rejects an early one', () => {
+  const village = villages[0];
+  const notice = { no: 1, issuedAt: 100, dueAt: 200 };
+  const payload = {
+    uniqueId: 'CS-2026-002',
+    ownerName: 'Test Owner',
+    village: village.nameEn,
+    taluka: village.talukaEn,
+    gatNo: '58/2',
+    address: '',
+    createdAt: 100,
+    status: 'open',
+    notices: [notice],
+    noticeReviews: { 1: { checkedAt: 200, complied: false, tippani: '' } },
+  };
+  assert.equal(validateCasePayload(payload, 'case-id').noticeReviews[1].complied, false);
+  assert.throws(() => validateCasePayload({
+    ...payload,
+    noticeReviews: { 1: { checkedAt: 199, complied: false, tippani: '' } },
+  }, 'case-id'), /predates the notice deadline/);
+});
+
+test('panchnama requires a post-expiry Notice 3 non-compliance review', () => {
+  const current = {
+    status: 'open',
+    notices: [
+      { no: 1, issuedAt: 0, dueAt: 100 },
+      { no: 2, issuedAt: 100, dueAt: 200 },
+      { no: 3, issuedAt: 200, dueAt: 1_000 },
+    ],
+  };
+  const panchnama = { ...current, status: 'panchnama' };
+  assert.throws(() => validateCaseTransition(current, panchnama, 1_001), /Notice 3 is required before panchnama/);
+  assert.doesNotThrow(() => validateCaseTransition({
+    ...current,
+    noticeReviews: { 3: { checkedAt: 1_000, complied: false, tippani: 'Violation remains' } },
+  }, panchnama, 1_001));
 });

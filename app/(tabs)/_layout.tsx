@@ -4,7 +4,8 @@ import { Tabs } from 'expo-router';
 import { colors } from '../../src/theme';
 import { useNow, useStore } from '../../src/store';
 import { getAlerts, operationalCases } from '../../src/rules';
-import { BrandHeader } from '../../src/BrandHeader';
+import { BrandHeader, OfficialHeaderMarks } from '../../src/BrandHeader';
+import { ControlPanelMenu } from '../../src/ControlPanelMenu';
 import { backendConfigured } from '../../src/backend';
 import { useLanguageStore, t } from '../../src/i18n';
 import { Icon } from '../../src/icons';
@@ -31,8 +32,12 @@ export default function TabsLayout() {
     <Tabs screenOptions={{
       headerStyle: { backgroundColor: colors.navy },
       headerTintColor: '#fff',
+      headerTitleAlign: 'center',
       headerTitle: () => <BrandHeader />,
-      tabBarActiveTintColor: colors.orange,
+      headerLeft: () => <ControlPanelMenu />,
+      headerRight: () => <OfficialHeaderMarks />,
+      tabBarActiveTintColor: colors.navy,
+      tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.line },
     }}>
       <Tabs.Screen name="index" options={{ title: t('nav.dashboard', language), tabBarLabel: t('nav.dashboard', language), tabBarIcon: ({ color, size }) => <Icon name="dashboard" color={String(color ?? colors.navy)} size={size} /> }} />
       <Tabs.Screen name="alerts" options={{ title: t('nav.alerts', language), tabBarLabel: t('nav.alerts', language), tabBarIcon: ({ color, size }) => <Icon name="alerts" color={String(color ?? colors.navy)} size={size} />, tabBarBadge: expired.length || undefined }} />

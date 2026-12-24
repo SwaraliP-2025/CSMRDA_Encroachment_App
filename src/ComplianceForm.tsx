@@ -12,6 +12,7 @@ export function ComplianceForm({ c, noticeNo }: { c: Case; noticeNo: 2 | 3 }) {
   const prev = c.compliance[noticeNo];
   const [complied, setComplied] = useState(prev?.complied ?? false);
   const [tippani, setTippani] = useState(prev?.tippani ?? '');
+  const [siteVerified, setSiteVerified] = useState(prev?.siteVerified ?? false);
   const [citizenAction, setCitizenAction] = useState<'none' | 'regularisation_request' | 'removed_or_rectified' | 'other'>(prev?.citizenAction ?? 'none');
   const [townPlanningStatus, setTownPlanningStatus] = useState<'pending' | 'approved' | 'rejected'>(
     prev?.townPlanningStatus === 'approved' || prev?.townPlanningStatus === 'rejected' ? prev.townPlanningStatus : 'pending',
@@ -24,8 +25,10 @@ export function ComplianceForm({ c, noticeNo }: { c: Case; noticeNo: 2 | 3 }) {
       return;
     }
 
-    const resolved = citizenAction === 'removed_or_rectified' || (citizenAction === 'regularisation_request' && townPlanningStatus === 'approved');
+    const resolved = (citizenAction === 'removed_or_rectified' && siteVerified) ||
+      (citizenAction === 'regularisation_request' && townPlanningStatus === 'approved');
     mark(c.id, 2, resolved, tippani, {
+      siteVerified,
       citizenAction,
       townPlanningStatus: citizenAction === 'regularisation_request' ? townPlanningStatus : 'not_referred',
       townPlanningNote: citizenAction === 'regularisation_request' ? townPlanningNote : '',
@@ -90,7 +93,17 @@ export function ComplianceForm({ c, noticeNo }: { c: Case; noticeNo: 2 | 3 }) {
               <Field label={bilingual('नगररचना विभाग नोंद / संदर्भ', 'Town Planning note / reference')} value={townPlanningNote} onChangeText={setTownPlanningNote} multiline />
             </>
           )}
-          {citizenAction === 'removed_or_rectified' && <T muted>{bilingual('हा प्रतिसाद जतन केल्यावर प्रकरण अनुपालन म्हणून निकाली निघेल.', 'Saving this response closes the case as complied.')}</T>}
+          {citizenAction === 'removed_or_rectified' && (
+            <>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <T bold style={{ flex: 1 }}>{bilingual('स्थळी तपासून बांधकाम काढले / दुरुस्त केले असल्याची खात्री झाली का?', 'Did the site check confirm removal / rectification?')}</T>
+                <Switch value={siteVerified} onValueChange={setSiteVerified} trackColor={{ true: colors.green }} />
+              </View>
+              <T muted>{siteVerified
+                ? bilingual('पडताळणीसह जतन केल्यावर प्रकरण अनुपालन म्हणून निकाली निघेल.', 'Saving the verified result closes the case as complied.')
+                : bilingual('मालकाचा प्रतिसाद एकट्याने प्रकरण बंद करणार नाही.', 'The owner’s response alone will not close the case.')}</T>
+            </>
+          )}
           {citizenAction === 'regularisation_request' && townPlanningStatus === 'approved' && <T muted>{bilingual('नगररचना विभागाचा मंजूर निर्णय जतन केल्यावर प्रकरण नियमितीकरण म्हणून निकाली निघेल.', 'Saving an approved Town Planning decision closes the case as regularised.')}</T>}
           <Field label={bilingual('अधिकाऱ्याची नोंद / नागरिकाच्या कारवाईचा तपशील', 'Officer note / citizen action details')} value={tippani} onChangeText={setTippani} multiline />
           <Btn label={bilingual('नोटीस 2 चा प्रतिसाद जतन करा', 'Save Notice 2 response')} onPress={save} />

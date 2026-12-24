@@ -27,8 +27,8 @@ export async function scheduleExpiryAlert(opts: {
     if (opts.fireAtMs <= Date.now() + 5000) return;
     const language = useLanguageStore.getState().language;
     const next = language === 'mr'
-      ? opts.noticeNo === 1 ? 'नोटीस 2 जारी करा' : opts.noticeNo === 2 ? 'नोटीस 3 जारी करा' : 'पंचनामा करा'
-      : opts.noticeNo === 1 ? 'issue Notice 2' : opts.noticeNo === 2 ? 'issue Notice 3' : 'proceed to panchnama';
+      ? opts.noticeNo === 1 ? 'स्थळ तपासा; अनुपालन नसेल तर नोटीस 2 जारी करा' : opts.noticeNo === 2 ? 'स्थळ तपासा; अनुपालन नसेल तर नोटीस 3 जारी करा' : 'स्थळ तपासा; अनुपालन नसेल तर पंचनामा करा'
+      : opts.noticeNo === 1 ? 'inspect site; issue Notice 2 only if not compliant' : opts.noticeNo === 2 ? 'inspect site; issue Notice 3 only if not compliant' : 'inspect site; proceed to panchnama only if not compliant';
     await Notifications.scheduleNotificationAsync({
       content: {
         title: language === 'mr' ? `नोटीस ${opts.noticeNo} ची मुदत संपली` : `Notice ${opts.noticeNo} expired`,

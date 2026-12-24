@@ -56,9 +56,16 @@ export interface Compliance {
   checkedAt: number;
   complied: boolean;
   tippani: string;
+  siteVerified?: boolean;
   citizenAction?: 'none' | 'regularisation_request' | 'removed_or_rectified' | 'other';
   townPlanningStatus?: 'not_referred' | 'pending' | 'approved' | 'rejected';
   townPlanningNote?: string;
+}
+
+export interface NoticeReview {
+  checkedAt: number;
+  complied: boolean;
+  tippani: string;
 }
 
 export type EvidenceStage = 'site_visit' | 'panchnama' | 'demolition';
@@ -106,6 +113,7 @@ export interface Case {
   notices: Notice[]; // 1 to 3 entries
   khulasa?: Khulasa;
   compliance: { 2?: Compliance; 3?: Compliance };
+  noticeReviews?: Partial<Record<NoticeNo, NoticeReview>>;
   evidence?: CaseEvidence[];
   status: CaseStatus;
   panchnama?: { at: number; note: string };

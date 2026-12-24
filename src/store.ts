@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Case, CaseEvidence, CaseOrigin, ClosureReason, Compliance, InspectionDocument, Notice, NoticeNo, SiteInspection, SitePhoto } from './types';
+import { Case, CaseEvidence, CaseOrigin, ClosureReason, Compliance, InspectionDocument, Notice, NoticeNo, NoticeReview, SiteInspection, SitePhoto } from './types';
 import { currentNotice, DOC_CHECKLIST, NOTICE_PERIOD } from './rules';
 import { uniqueId } from './caseId';
 import { scheduleExpiryAlert } from './notify';
@@ -43,9 +43,10 @@ interface State {
   saveSitePhotos: (id: string, photos: SitePhoto[]) => Promise<void>;
   issueFirstNotice: (id: string, notice: Notice) => Promise<void>;
   recordKhulasa: (id: string, docs: boolean[], verdict: 'justified' | 'not_justified', tippani: string) => Result;
-  issueNext: (id: string) => Result;
-  markCompliance: (id: string, no: 2 | 3, complied: boolean, tippani: string, details?: Pick<Compliance, 'citizenAction' | 'townPlanningStatus' | 'townPlanningNote'>) => void;
-  startPanchnama: (id: string, note: string) => Result;
+  recordNoticeReview: (id: string, no: NoticeNo, complied: boolean, tippani: string) => Promise<Result>;
+  issueNext: (id: string) => Promise<Result>;
+  markCompliance: (id: string, no: 2 | 3, complied: boolean, tippani: string, details?: Pick<Compliance, 'siteVerified' | 'citizenAction' | 'townPlanningStatus' | 'townPlanningNote'>) => void;
+  startPanchnama: (id: string, note: string) => Promise<Result>;
   recordAction: (id: string, tippani: string) => void;
   recordEvidence: (id: string, evidence: CaseEvidence) => void;
   saveNoticeDocument: (id: string, no: NoticeNo, documentUri: string) => void;
@@ -83,6 +84,24 @@ export const useStore = create<State>()(
         set((s) => ({ cases: s.cases.map((c) => (c.id === id ? fn(c) : c)) }));
         const updated = get().cases.find((c) => c.id === id);
         if (updated) persistCase(updated);
+      };
+      const saveWorkflowUpdate = async (updated: Case) => {
+        if (backendConfigured && useAuthStore.getState().userId) {
+          try {
+            const saved = await saveRemoteCase(updated);
+            const merged = retainLocalAttachments(saved, updated);
+            set((s) => ({
+              cases: s.cases.map((current) => current.id === updated.id ? merged : current),
+              syncError: null,
+            }));
+            return null;
+          } catch (error) {
+            reportSyncError(error);
+            return error instanceof Error ? error.message : String(error);
+          }
+        }
+        set((s) => ({ cases: s.cases.map((current) => current.id === updated.id ? updated : current) }));
+        return null;
       };
 
       return {
@@ -179,6 +198,7 @@ export const useStore = create<State>()(
             pendingFirstNotice: requiresNotice,
             notices: [],
             compliance: {},
+            noticeReviews: {},
             status: requiresNotice ? 'open' : 'no_notice',
             ...(requiresNotice
               ? { log: [{ at: t, text: `Site inspection recorded; ${inspection.documents.filter((status) => status === 'not_presented').length} listed document(s) not produced. Notice 1 is pending its saved soft copy${inspection.note ? ` · ${inspection.note}` : ''}` }] }
@@ -284,20 +304,60 @@ export const useStore = create<State>()(
           return { ok: true, msg: chooseLanguage('खुलासा नोंदवला.', 'Khulasa response recorded.') };
         },
 
+        recordNoticeReview: async (id, no, complied, tippani) => {
+          const c = get().cases.find((item) => item.id === id);
+          const notice = c && currentNotice(c);
+          const t = now();
+          if (!c || c.status !== 'open' || !notice || notice.no !== no) {
+            return { ok: false, msg: chooseLanguage('सध्या सुरू असलेली नोटीस आढळली नाही.', 'This notice is not currently active.') };
+          }
+          if (t < notice.dueAt) {
+            return { ok: false, msg: chooseLanguage('नोटीसची मुदत संपल्यानंतरच अनुपालन तपासणी नोंदवा.', 'Record the compliance review only after this notice expires.') };
+          }
+          const review: NoticeReview = { checkedAt: t, complied, tippani: tippani.trim() };
+          const withReview: Case = {
+            ...c,
+            noticeReviews: { ...c.noticeReviews, [no]: review },
+            log: [...c.log, {
+              at: t,
+              text: `Notice ${no} expiry review: ${complied ? 'complied' : 'NOT complied'}${review.tippani ? ` · ${review.tippani}` : ''}`,
+            }],
+          };
+          const updated = complied
+            ? close(withReview, t, 'complied', review.tippani, `Notice ${no} compliance verified; case closed`)
+            : withReview;
+          const error = await saveWorkflowUpdate(updated);
+          if (error) return { ok: false, msg: chooseLanguage(`तपासणी नोंद जतन झाली नाही: ${error}`, `The review could not be saved: ${error}`) };
+          return {
+            ok: true,
+            msg: complied
+              ? chooseLanguage('अनुपालन पडताळले; प्रकरण निकाली काढले.', 'Compliance verified; case closed.')
+              : chooseLanguage('अनुपालन झाले नाही अशी तपासणी नोंदवली. पुढील कारवाईसाठी प्रकरण उघडे आहे.', 'Non-compliance recorded. The case is open for the next step.'),
+          };
+        },
+
         // Only allowed once the running notice has expired
-        issueNext: (id) => {
+        issueNext: async (id) => {
           const c = get().cases.find((x) => x.id === id);
           if (!c || c.status !== 'open') return { ok: false, msg: chooseLanguage('प्रकरण सुरू नाही.', 'Case is not open.') };
           const cur = currentNotice(c);
           if (!cur) return { ok: false, msg: chooseLanguage('या प्रकरणात नोटीस जारी केलेली नाही.', 'The case has no issued notice.') };
           if (cur.no === 3) return { ok: false, msg: chooseLanguage('नोटीस 3 ही शेवटची नोटीस आहे. पंचनामा करा.', 'Notice 3 is the last notice. Proceed to panchnama.') };
           if (now() < cur.dueAt) return { ok: false, msg: chooseLanguage(`नोटीस ${cur.no} ची मुदत अजून संपलेली नाही.`, `Notice ${cur.no} has not expired yet.`) };
+          const review = c.noticeReviews?.[cur.no];
+          if (!review || review.complied) {
+            return { ok: false, msg: chooseLanguage('पुढील नोटीसपूर्वी मुदत संपल्यानंतरची अनुपालन तपासणी नोंदवा.', 'Record the post-expiry compliance review before issuing the next notice.') };
+          }
           const t = now();
           const no = (cur.no + 1) as NoticeNo;
           const notice = { no, issuedAt: t, dueAt: t + NOTICE_PERIOD[no] };
-          set((s) => ({ cases: s.cases.map((x) => x.id === id ? { ...x, notices: [...x.notices, notice], log: [...x.log, { at: t, text: `Notice ${no} issued` }] } : x) }));
-          const updated = get().cases.find((x) => x.id === id);
-          if (updated) persistCase(updated);
+          const updated: Case = {
+            ...c,
+            notices: [...c.notices, notice],
+            log: [...c.log, { at: t, text: `Notice ${no} issued after Notice ${cur.no} review` }],
+          };
+          const error = await saveWorkflowUpdate(updated);
+          if (error) return { ok: false, msg: chooseLanguage(`नोटीस जतन झाली नाही: ${error}`, `The notice could not be saved: ${error}`) };
           if (!backendConfigured) scheduleExpiryAlert({ ownerName: c.ownerName, noticeNo: no, fireAtMs: notice.dueAt });
           return { ok: true, msg: chooseLanguage(`नोटीस ${no} जारी केली.`, `Notice ${no} issued.`) };
         },
@@ -324,14 +384,25 @@ export const useStore = create<State>()(
           });
         },
 
-        startPanchnama: (id, note) => {
+        startPanchnama: async (id, note) => {
           const c = get().cases.find((x) => x.id === id);
           if (!c || c.status !== 'open') return { ok: false, msg: chooseLanguage('नोटीस 3 सुरू असणे आवश्यक आहे.', 'Notice 3 must be running.') };
           const cur = currentNotice(c);
           if (!cur || cur.no !== 3) return { ok: false, msg: chooseLanguage('नोटीस 3 सुरू असणे आवश्यक आहे.', 'Notice 3 must be running.') };
           if (now() < cur.dueAt) return { ok: false, msg: chooseLanguage('नोटीस 3 ची (24 तासांची) मुदत अजून संपलेली नाही.', 'Notice 3 (24 hours) has not expired yet.') };
+          const review = c.noticeReviews?.[3];
+          if (!review || review.complied) {
+            return { ok: false, msg: chooseLanguage('पंचनाम्यापूर्वी मुदत संपल्यानंतरची अनुपालन तपासणी नोंदवा.', 'Record the post-expiry compliance review before starting a panchnama.') };
+          }
           const t = now();
-          update(id, (x) => ({ ...x, status: 'panchnama', panchnama: { at: t, note }, log: [...x.log, { at: t, text: 'Panchnama recorded' }] }));
+          const updated: Case = {
+            ...c,
+            status: 'panchnama',
+            panchnama: { at: t, note },
+            log: [...c.log, { at: t, text: 'Panchnama recorded after Notice 3 compliance review' }],
+          };
+          const error = await saveWorkflowUpdate(updated);
+          if (error) return { ok: false, msg: chooseLanguage(`पंचनामा नोंद जतन झाली नाही: ${error}`, `The panchnama could not be saved: ${error}`) };
           return { ok: true, msg: chooseLanguage('पंचनामा नोंदवला.', 'Panchnama recorded.') };
         },
 

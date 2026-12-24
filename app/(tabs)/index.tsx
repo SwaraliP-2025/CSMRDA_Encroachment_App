@@ -14,7 +14,7 @@ import { DonutChart, HorizontalBars } from '../../src/charts';
 import { Icon } from '../../src/icons';
 import { VILLAGES, villageDisplayName } from '../../src/villages';
 
-function Tile({ n, label, color }: { n: number; label: string; color: string }) {
+function Tile({ n, label }: { n: number; label: string }) {
   return (
     <View style={{
       width: '48%',
@@ -25,7 +25,7 @@ function Tile({ n, label, color }: { n: number; label: string; color: string }) 
       borderWidth: 1,
       borderColor: colors.line,
       borderLeftWidth: 4,
-      borderLeftColor: color,
+      borderLeftColor: colors.navy,
       padding: 11,
       gap: 5,
     }}>
@@ -82,18 +82,18 @@ export default function Dashboard() {
   const villageData = [...villageCounts.values()]
     .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))
     .slice(0, 6)
-    .map((item) => ({ label: item.label, value: item.count, color: colors.blue }));
+    .map((item) => ({ label: item.label, value: item.count, color: colors.navy }));
   const statusData = [
-    { label: t('dashboard.active', language), value: activeCases, color: colors.blue },
+    { label: t('dashboard.active', language), value: activeCases, color: colors.navy },
     { label: t('dashboard.expired', language), value: expiredCases, color: colors.red },
-    { label: t('dashboard.closed', language), value: stats.closed, color: colors.green },
-    { label: t('dashboard.panchnama', language), value: stats.panchnama, color: colors.amber },
-    { label: t('dashboard.noNotice', language), value: stats.noNotice, color: colors.muted },
+    { label: t('dashboard.closed', language), value: stats.closed, color: colors.blue },
+    { label: t('dashboard.panchnama', language), value: stats.panchnama, color: colors.muted },
+    { label: t('dashboard.noNotice', language), value: stats.noNotice, color: colors.line },
   ];
-  const stageData = ([1, 2, 3] as NoticeNo[]).map((noticeNo, index) => ({
+  const stageData = ([1, 2, 3] as NoticeNo[]).map((noticeNo) => ({
     label: `${NOTICE_NAME[noticeNo][language]} · ${NOTICE_PERIOD_LABEL[noticeNo][language]}`,
     value: stats.perNotice[noticeNo].issued,
-    color: [colors.navy, colors.blue, colors.orange][index],
+    color: colors.navy,
   }));
   const expiredAlertCount = stats.alerts;
   return (
@@ -109,8 +109,8 @@ export default function Dashboard() {
         {role && <T muted>{roleLabel(role)}{email ? ` · ${email}` : ''}</T>}
         {role !== 'officer' && backendConfigured && <T muted>{t('dashboard.reviewOnly', language)}</T>}
         {role === 'officer' && backendConfigured && <T muted>{t('dashboard.fieldOnly', language)}</T>}
-        {localDemoMode && <View style={{ gap: 4, padding: 10, borderRadius: 8, backgroundColor: '#FFF7E6' }}>
-          <T bold style={{ color: colors.amber }}>{bilingual('स्थानिक डेमो मोड', 'LOCAL DEMO MODE')}</T>
+        {localDemoMode && <View style={{ gap: 4, padding: 10, borderRadius: 6, backgroundColor: '#F3F5F7', borderWidth: 1, borderColor: colors.line }}>
+          <T bold style={{ color: colors.navy }}>{bilingual('स्थानिक डेमो मोड', 'LOCAL DEMO MODE')}</T>
           <T muted style={{ fontSize: 12 }}>{bilingual(
             'डेमो नोंदी फक्त या उपकरणावर राहतील; सर्व्हरशी समक्रमित किंवा अॅपद्वारे स्वतंत्रपणे एन्क्रिप्ट केल्या जाणार नाहीत.',
             'Demo records stay on this device; they are not synced or separately encrypted by the app.',
@@ -151,8 +151,8 @@ export default function Dashboard() {
         <T>{syncError}</T>
         <Btn label={bilingual('पुन्हा प्रयत्न करा', 'Retry sync')} onPress={() => void retrySync()} />
       </Card>}
-      {!!notificationError && <Card style={{ backgroundColor: '#FFF7E6', borderColor: colors.amber }}>
-        <T bold style={{ color: colors.amber }}>{bilingual('सर्व्हर अलर्टसाठी उपकरण नोंदणी आवश्यक', 'Device registration required for server alerts')}</T>
+      {!!notificationError && <Card style={{ backgroundColor: '#F3F5F7' }}>
+        <T bold style={{ color: colors.navy }}>{bilingual('सर्व्हर अलर्टसाठी उपकरण नोंदणी आवश्यक', 'Device registration required for server alerts')}</T>
         <T>{notificationError}</T>
         <Btn label={bilingual('पुन्हा नोंदणी करा', 'Retry device registration')} kind="ghost" onPress={() => {
           void registerPushToken().then(
@@ -173,15 +173,15 @@ export default function Dashboard() {
 
       <H>{language === 'mr' ? 'मुख्य आकडेवारी' : 'Key statistics'}</H>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        <Tile n={properties} label={t('dashboard.properties', language)} color={colors.navy} />
-        <Tile n={complaintCases} label={bilingual('तक्रारीवरून सुरू प्रकरणे', 'Complaint-based cases')} color={colors.amber} />
-        <Tile n={totalNotices} label={t('dashboard.notices', language)} color={colors.orange} />
-        <Tile n={stats.perNotice[1].issued} label={t('dashboard.notice1Kpi', language)} color={colors.navy} />
-        <Tile n={stats.perNotice[2].issued} label={t('dashboard.notice2Kpi', language)} color={colors.blue} />
-        <Tile n={stats.perNotice[3].issued} label={t('dashboard.notice3Kpi', language)} color={colors.orange} />
-        <Tile n={compliant} label={t('dashboard.compliant', language)} color={colors.green} />
-        <Tile n={stats.open + stats.panchnama} label={t('dashboard.pending', language)} color={colors.blue} />
-        <Tile n={regularisation} label={t('dashboard.regularisation', language)} color={colors.amber} />
+        <Tile n={properties} label={t('dashboard.properties', language)} />
+        <Tile n={complaintCases} label={bilingual('तक्रारीवरून सुरू प्रकरणे', 'Complaint-based cases')} />
+        <Tile n={totalNotices} label={t('dashboard.notices', language)} />
+        <Tile n={stats.perNotice[1].issued} label={t('dashboard.notice1Kpi', language)} />
+        <Tile n={stats.perNotice[2].issued} label={t('dashboard.notice2Kpi', language)} />
+        <Tile n={stats.perNotice[3].issued} label={t('dashboard.notice3Kpi', language)} />
+        <Tile n={compliant} label={t('dashboard.compliant', language)} />
+        <Tile n={stats.open + stats.panchnama} label={t('dashboard.pending', language)} />
+        <Tile n={regularisation} label={t('dashboard.regularisation', language)} />
       </View>
 
       <Card>

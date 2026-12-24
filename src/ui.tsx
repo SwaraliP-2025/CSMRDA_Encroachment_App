@@ -51,7 +51,7 @@ export const T = ({ children, muted, bold, style, numberOfLines }: { children: R
 );
 
 export function Btn({ label, onPress, kind = 'primary', disabled }: { label: string; onPress: () => void; kind?: 'primary' | 'ghost' | 'danger'; disabled?: boolean }) {
-  const bg = kind === 'primary' ? colors.orange : kind === 'danger' ? colors.red : 'transparent';
+  const bg = kind === 'primary' ? colors.navy : kind === 'danger' ? colors.red : 'transparent';
   const fg = kind === 'ghost' ? colors.navy : '#fff';
   return (
     <Pressable
@@ -84,8 +84,8 @@ export function Field({ label, ...p }: TextInputProps & { label: string }) {
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: colors.card, borderRadius: 12, padding: 14, gap: 8, borderWidth: 1, borderColor: colors.line },
+  card: { backgroundColor: colors.card, borderRadius: 8, padding: 14, gap: 8, borderWidth: 1, borderColor: colors.line },
   h: { fontSize: 18, fontWeight: '800', color: colors.navy },
-  btn: { borderRadius: 10, borderWidth: 1.5, paddingVertical: 12, paddingHorizontal: 16, alignItems: 'center' },
+  btn: { borderRadius: 6, borderWidth: 1.5, paddingVertical: 12, paddingHorizontal: 16, alignItems: 'center' },
   input: { borderWidth: 1, borderColor: colors.line, borderRadius: 8, padding: 10, backgroundColor: '#fff', color: colors.text },
 });

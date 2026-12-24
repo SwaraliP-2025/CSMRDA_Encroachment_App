@@ -243,6 +243,20 @@ export function validateCasePayload(payload, caseId) {
     if (notice.noticeId !== undefined) text(notice.noticeId, 'noticeId', 100);
     if (notice.storagePath !== undefined) text(notice.storagePath, 'notice storage path', 200);
   }
+  if (payload.noticeReviews !== undefined) {
+    if (!payload.noticeReviews || typeof payload.noticeReviews !== 'object' || Array.isArray(payload.noticeReviews)) {
+      fail(400, 'noticeReviews must be an object.');
+    }
+    for (const [noticeNo, review] of Object.entries(payload.noticeReviews)) {
+      const notice = payload.notices[Number(noticeNo) - 1];
+      if (!['1', '2', '3'].includes(noticeNo) || !notice || !review ||
+        !Number.isFinite(review.checkedAt) || review.checkedAt < notice.dueAt ||
+        typeof review.complied !== 'boolean') {
+        fail(400, `Notice ${noticeNo} review is invalid or predates the notice deadline.`);
+      }
+      optionalText(review.tippani, 'notice review note', 2000);
+    }
+  }
   if (JSON.stringify(payload).length > 500_000) fail(413, 'Case data exceeds the allowed size.');
   return {
     ...payload,
@@ -261,6 +275,35 @@ export function validateCasePayload(payload, caseId) {
       complaintReceivedAt: undefined,
     }),
   };
+}
+
+export function validateCaseTransition(existing, next, now = Date.now()) {
+  const previousNotices = Array.isArray(existing.notices) ? existing.notices : [];
+  const nextNotices = Array.isArray(next.notices) ? next.notices : [];
+  if (nextNotices.length < previousNotices.length || nextNotices.length > previousNotices.length + 1) {
+    fail(409, 'Notices must be advanced one at a time.');
+  }
+
+  if (nextNotices.length > previousNotices.length && previousNotices.length > 0) {
+    const currentNotice = previousNotices[previousNotices.length - 1];
+    if (existing.status !== 'open' || now < currentNotice.dueAt) {
+      fail(409, 'The current notice must expire before another notice can be issued.');
+    }
+    const review = existing.noticeReviews?.[currentNotice.no];
+    if (!review || review.complied !== false || review.checkedAt < currentNotice.dueAt) {
+      fail(409, 'A saved post-expiry non-compliance review is required before issuing another notice.');
+    }
+  }
+
+  if (next.status === 'panchnama' && existing.status !== 'panchnama') {
+    const currentNotice = previousNotices[previousNotices.length - 1];
+    const review = existing.noticeReviews?.[3];
+    if (existing.status !== 'open' || currentNotice?.no !== 3 ||
+      now < currentNotice.dueAt || !review || review.complied !== false ||
+      review.checkedAt < currentNotice.dueAt) {
+      fail(409, 'A saved post-expiry non-compliance review for Notice 3 is required before panchnama.');
+    }
+  }
 }
 
 async function caseById(tables, cfg, caseId) {
@@ -719,11 +762,17 @@ async function processAlerts(services, cfg) {
     } else {
       await createRow(services.tables, cfg, cfg.alertDeliveries, data, deliveryId);
     }
+    const alertText = {
+      DUE_SOON: 'Notice deadline is approaching; verify the response and inspect the site.',
+      ISSUE_2: 'Notice 1 expired; inspect the site and record compliance before considering Notice 2.',
+      ISSUE_3: 'Notice 2 expired; inspect the site and record compliance before considering Notice 3. A pending Town Planning decision does not pause the deadline.',
+      PANCHNAMA: 'Notice 3 expired; inspect the site and record compliance before proceeding to panchnama.',
+    }[alert.kind];
     const messages = deliveryTokens.map((to) => ({
       to,
       sound: 'default',
       title: alert.kind === 'DUE_SOON' ? 'Notice response due soon' : 'Encroachment case action due',
-      body: `${alert.caseRecord.uniqueId}: ${alert.kind.replace('_', ' ')} for ${alert.caseRecord.ownerName}`,
+      body: `${alert.caseRecord.uniqueId}: ${alertText} (${alert.caseRecord.ownerName})`,
       data: { caseId: alert.caseRecord.id, kind: alert.kind },
     }));
     const result = await fetch('https://exp.host/--/api/v2/push/send', {
@@ -788,6 +837,7 @@ export async function execute(req, res) {
         const existing = rowToCase(current);
         if (payload.id && payload.id !== caseId) fail(400, 'Case payload ID does not match the requested case.');
         const validated = validateCasePayload(payload, caseId);
+        validateCaseTransition(existing, validated);
         const saved = await updateRow(services.tables, cfg, cfg.cases, caseId, {
           unique_id: text(validated.uniqueId || existing.uniqueId, 'uniqueId', 80),
           status: text(validated.status || existing.status, 'status', 30),

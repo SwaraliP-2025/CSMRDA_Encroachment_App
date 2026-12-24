@@ -6,9 +6,10 @@ Expo / React Native mobile application for staff-only encroachment inspections, 
 
 - Android and iOS app built with Expo SDK 58 and React Native.
 - Marathi/English interface, staff roles, shared case records, and dashboard metrics.
+- Official app headers center the CSMRDA mark, place Maharashtra Government and Satyamev Jayate marks at the right, and keep the standard Back control on detail screens. Main tabs provide a left-side control-panel menu; the latter two image assets are sourced from the official Maharashtra Government website.
 - Case origin can be recorded as a department inspection or a complaint/Takrar; complaint reference and received date are optional and appear in case details and complaint-case counts.
 - Camera document scanning to PDF, GPS-tagged site photos, PDF selection/upload, and site photo/video evidence capture.
-- Three-stage notice workflow; First Notice uses the approved two-page form plus a factual A4 photo/GPS annex, stores a soft copy, and opens the native print dialog.
+- Three-stage notice workflow; First Notice uses the approved two-page form plus a factual A4 photo/GPS annex, stores a soft copy, and opens the native print dialog. Expiry alerts require an officer to record a site compliance review before manually issuing the next notice or starting panchnama; a verified compliant result closes the case.
 - Admin import of legacy CSV records; only the 299 approved villages in `src/villages.ts` are accepted.
 - GIS search by Mauje + Gat/Gut number, notice counts, imported parcel highlighting, and legacy notice-PDF linking.
 
