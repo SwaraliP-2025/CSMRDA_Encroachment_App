@@ -30,7 +30,7 @@ function Tile({ n, label }: { n: number; label: string }) {
       gap: 5,
     }}>
       <T bold style={{ fontSize: 23 }}>{n}</T>
-      <T muted style={{ fontSize: 12 }}>{label}</T>
+      <T muted style={{ fontSize: 14 }}>{label}</T>
     </View>
   );
 }
@@ -104,6 +104,10 @@ export default function Dashboard() {
             <Icon name="dashboard" color={colors.navy} size={22} />
             <H>{t('dashboard.title', language)}</H>
           </View>
+          <T muted>{bilingual(
+            '1. स्थळ पाहणी नोंदवा  2. कागदपत्रे तपासा  3. अनुपालन व मुदतीसाठी सूचना पहा.',
+            '1. Record a site visit  2. Check the documents  3. Review Alerts for compliance and deadlines.',
+          )}</T>
           <LanguageToggle />
         </View>
         {role && <T muted>{roleLabel(role)}{email ? ` · ${email}` : ''}</T>}
@@ -111,7 +115,7 @@ export default function Dashboard() {
         {role === 'officer' && backendConfigured && <T muted>{t('dashboard.fieldOnly', language)}</T>}
         {localDemoMode && <View style={{ gap: 4, padding: 10, borderRadius: 6, backgroundColor: '#F3F5F7', borderWidth: 1, borderColor: colors.line }}>
           <T bold style={{ color: colors.navy }}>{bilingual('स्थानिक डेमो मोड', 'LOCAL DEMO MODE')}</T>
-          <T muted style={{ fontSize: 12 }}>{bilingual(
+          <T muted style={{ fontSize: 14 }}>{bilingual(
             'डेमो नोंदी फक्त या उपकरणावर राहतील; सर्व्हरशी समक्रमित किंवा अॅपद्वारे स्वतंत्रपणे एन्क्रिप्ट केल्या जाणार नाहीत.',
             'Demo records stay on this device; they are not synced or separately encrypted by the app.',
           )}</T>

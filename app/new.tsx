@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, Image, Platform, Pressable, View } from 'react-native';
+import { Alert, Image, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
@@ -29,6 +29,12 @@ interface CapturedSitePhoto {
   saved?: SitePhoto;
 }
 
+interface DocumentScanSession {
+  checklistIndex: number;
+  pages: string[];
+  pendingPage: string | null;
+}
+
 export default function NewCase() {
   const router = useRouter();
   const language = useLanguageStore((s) => s.language);
@@ -47,6 +53,7 @@ export default function NewCase() {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [scanningIndex, setScanningIndex] = useState<number | null>(null);
+  const [scanSession, setScanSession] = useState<DocumentScanSession | null>(null);
   const [createdCaseId, setCreatedCaseId] = useState<string | null>(null);
   const [sitePhotos, setSitePhotos] = useState<CapturedSitePhoto[]>([]);
   const [photoError, setPhotoError] = useState('');
@@ -178,6 +185,19 @@ export default function NewCase() {
     }
   };
 
+  const captureScanPage = async () => {
+    const result = await ImagePicker.launchCameraAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      quality: 0.65,
+      base64: true,
+    });
+    if (result.canceled) return null;
+    const page = result.assets[0];
+    if (!page?.base64) throw new Error('The camera did not return a readable page image.');
+    return page.base64;
+  };
+
   const scanPdf = async (index: number) => {
     if (Platform.OS === 'web') {
       Alert.alert(
@@ -200,45 +220,85 @@ export default function NewCase() {
         return;
       }
 
-      const pages: string[] = [];
-      while (true) {
-        const result = await ImagePicker.launchCameraAsync({
-          mediaTypes: ['images'],
-          allowsEditing: true,
-          quality: 0.65,
-          base64: true,
-        });
-        if (result.canceled) {
-          if (pages.length === 0) return;
-          break;
-        }
+      const firstPage = await captureScanPage();
+      if (firstPage) setScanSession({ checklistIndex: index, pages: [], pendingPage: firstPage });
+    } catch (error) {
+      Alert.alert(
+        bilingual('पृष्ठ स्कॅन करता आले नाही', 'Could not scan page'),
+        error instanceof Error ? error.message : String(error),
+      );
+    } finally {
+      setScanningIndex(null);
+    }
+  };
 
-        const page = result.assets[0];
-        if (!page?.base64) throw new Error('The camera did not return a readable page image.');
-        pages.push(page.base64);
-
-        const addPage = await new Promise<boolean>((resolve) => {
-          Alert.alert(
-            bilingual('पुढील पृष्ठ स्कॅन करायचे?', 'Scan another page?'),
-            bilingual(`आतापर्यंत ${pages.length} पृष्ठे स्कॅन केली.`, `${pages.length} page(s) scanned so far.`),
-            [
-              { text: bilingual('पूर्ण झाले', 'Finish'), style: 'cancel', onPress: () => resolve(false) },
-              { text: bilingual('पुढील पृष्ठ', 'Add page'), onPress: () => resolve(true) },
-            ],
-            { cancelable: true, onDismiss: () => resolve(false) },
-          );
-        });
-        if (!addPage) break;
+  const addScanPage = async () => {
+    const session = scanSession;
+    if (!session || session.pendingPage || scanningIndex !== null) return;
+    setScanningIndex(session.checklistIndex);
+    try {
+      const page = await captureScanPage();
+      if (page) {
+        setScanSession((current) => current && current.checklistIndex === session.checklistIndex
+          ? { ...current, pendingPage: page }
+          : current);
       }
+    } catch (error) {
+      Alert.alert(
+        bilingual('पृष्ठ स्कॅन करता आले नाही', 'Could not scan page'),
+        error instanceof Error ? error.message : String(error),
+      );
+    } finally {
+      setScanningIndex(null);
+    }
+  };
 
-      const uri = await createScannedInspectionPdf(pages);
+  const retakeScanPage = async () => {
+    const session = scanSession;
+    if (!session?.pendingPage || scanningIndex !== null) return;
+    setScanningIndex(session.checklistIndex);
+    try {
+      const page = await captureScanPage();
+      if (page) {
+        setScanSession((current) => current && current.checklistIndex === session.checklistIndex
+          ? { ...current, pendingPage: page }
+          : current);
+      }
+    } catch (error) {
+      Alert.alert(
+        bilingual('पृष्ठ पुन्हा स्कॅन करता आले नाही', 'Could not retake page'),
+        error instanceof Error ? error.message : String(error),
+      );
+    } finally {
+      setScanningIndex(null);
+    }
+  };
+
+  const confirmScanPage = () => {
+    setScanSession((current) => {
+      if (!current?.pendingPage) return current;
+      return {
+        ...current,
+        pages: [...current.pages, current.pendingPage],
+        pendingPage: null,
+      };
+    });
+  };
+
+  const finishScan = async () => {
+    const session = scanSession;
+    if (!session || session.pendingPage || !session.pages.length || scanningIndex !== null) return;
+    setScanningIndex(session.checklistIndex);
+    try {
+      const uri = await createScannedInspectionPdf(session.pages);
       const scannedPdf: PickedDocument = {
         name: 'camera-scan.pdf',
         uri,
         mimeType: 'application/pdf',
       };
       await readPdfAsset(scannedPdf);
-      setPdfs((current) => current.map((item, i) => i === index ? scannedPdf : item));
+      setPdfs((current) => current.map((item, i) => i === session.checklistIndex ? scannedPdf : item));
+      setScanSession(null);
     } catch (error) {
       Alert.alert(
         bilingual('स्कॅन केलेले PDF जतन करता आले नाही', 'Could not save scanned PDF'),
@@ -387,6 +447,7 @@ export default function NewCase() {
 
   if (createdCaseId) {
     return (
+      <>
       <Screen>
         <Card>
           <H>{createdCase?.pendingFirstNotice
@@ -415,12 +476,14 @@ export default function NewCase() {
           )}
         </Card>
       </Screen>
+      </>
     );
   }
 
   return (
+    <>
     <Screen>
-      {localDemoMode && <Card style={{ backgroundColor: '#FFF7E6', borderColor: colors.amber }}>
+      {localDemoMode && <Card style={{ backgroundColor: '#F3F5F7', borderColor: colors.line }}>
         <H>{bilingual('स्थानिक डेमो मोड', 'Local demo mode')}</H>
         <T>{bilingual(
           'पाहणी आणि प्रकरणाची माहिती फक्त या उपकरणावर जतन होईल; ती समक्रमित किंवा अॅपद्वारे स्वतंत्रपणे एन्क्रिप्ट केली जाणार नाही.',
@@ -428,10 +491,10 @@ export default function NewCase() {
         )}</T>
       </Card>}
       <Card>
-        <H>{bilingual('स्थळ पाहणी नोंद', 'Site inspection record')}</H>
+        <H>{bilingual('1. स्थळ पाहणी माहिती', '1. Visit and property details')}</H>
         <T muted>{bilingual(
-          'मालमत्तेची माहिती नोंदवा आणि पहिल्या नोटीसच्या तपासणी यादीतील कागदपत्रे तपासा.',
-          'Enter the property details and check each item in the Notice 1 document checklist.',
+          'मालक, गाव आणि गट क्रमांक भरा. नंतर छायाचित्रे घ्या आणि 12 कागदपत्रांची स्थिती तपासा.',
+          'Enter the owner, village and Gat number first. Then add photos and check all 12 documents.',
         )}</T>
         <H>{bilingual('पाहणीचा स्रोत', 'Visit source')}</H>
         <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
@@ -455,7 +518,7 @@ export default function NewCase() {
                   paddingHorizontal: 10,
                 }}
               >
-                <T style={{ color: selected ? '#fff' : colors.navy, fontSize: 12 }}>{label}</T>
+                <T style={{ color: selected ? '#fff' : colors.navy, fontSize: 14 }}>{label}</T>
               </Pressable>
             );
           })}
@@ -497,7 +560,7 @@ export default function NewCase() {
       </Card>
 
       <Card>
-        <H>{bilingual('स्थळ छायाचित्रे आणि GPS', 'Site photos and GPS')}</H>
+        <H>{bilingual('2. स्थळ छायाचित्रे आणि GPS', '2. Site photos and GPS')}</H>
         <T muted>{bilingual(
           'छायाचित्र घेताना वर्तमान स्थान आणि वेळ जोडली जाईल. पहिली नोटीस जारी करण्यासाठी किमान एक छायाचित्र आवश्यक आहे.',
           'The current location and capture time are attached to each photo. At least one photo is required to issue the First Notice.',
@@ -509,6 +572,7 @@ export default function NewCase() {
           disabled={busy || capturingSitePhoto || scanningIndex !== null}
           onPress={() => void captureSitePhoto()}
         />
+        <T muted>{bilingual(`${sitePhotos.length} छायाचित्रे जोडली`, `${sitePhotos.length} photo(s) added`)}</T>
         {sitePhotos.map((photo) => (
           <View key={photo.captureId} style={{ gap: 6, position: 'relative' }}>
             <Image
@@ -517,10 +581,10 @@ export default function NewCase() {
               style={{ width: '100%', height: 210, borderRadius: 8, backgroundColor: '#E5E7EB' }}
             />
             <View style={{ position: 'absolute', left: 8, right: 8, bottom: 8, padding: 7, borderRadius: 5, backgroundColor: 'rgba(0,0,0,0.72)' }}>
-              <T style={{ color: '#fff', fontSize: 11 }}>
+              <T style={{ color: '#fff', fontSize: 13 }}>
                 {`${photo.latitude.toFixed(6)}, ${photo.longitude.toFixed(6)} · ${new Date(photo.capturedAt).toLocaleString(language === 'mr' ? 'mr-IN' : 'en-IN')}`}
               </T>
-              {photo.accuracy !== undefined && <T style={{ color: '#fff', fontSize: 10 }}>
+              {photo.accuracy !== undefined && <T style={{ color: '#fff', fontSize: 13 }}>
                 {bilingual('अचूकता', 'Accuracy')}: ±{Math.round(photo.accuracy)} m
               </T>}
             </View>
@@ -538,8 +602,14 @@ export default function NewCase() {
       </Card>
 
       <Card>
-        <H>{bilingual('कागदपत्र पडताळणी व PDF', 'Document verification and PDF')}</H>
-        <T bold>{checkedDocuments} / {DOC_CHECKLIST.length} {bilingual('कागदपत्रे तपासली', 'items checked')}</T>
+        <H>{bilingual('3. आवश्यक कागदपत्रे', '3. Required documents')}</H>
+        <T bold style={{ color: checkedDocuments === DOC_CHECKLIST.length ? colors.green : colors.navy }}>
+          {checkedDocuments} / {DOC_CHECKLIST.length} {bilingual('कागदपत्रे तपासली', 'items checked')}
+        </T>
+        {!backendConfigured && <T muted>{bilingual(
+          'डेमोसाठी PDF या उपकरणाच्या अॅप स्टोरेजमध्ये जतन होईल. डेटाबेस जोडणी आवश्यक नाही.',
+          'For the demo, PDFs are saved in this app’s device storage; no database connection is needed.',
+        )}</T>}
         <T muted>{bilingual(
           'उपलब्ध कागदपत्रासाठी PDF जोडणे ऐच्छिक आहे. उपलब्ध नसलेले लागू कागदपत्र असल्यास नोटीस 1 जारी होईल.',
           'Attaching a PDF for an available document is optional. Notice 1 is issued if any applicable document is not available.',
@@ -569,31 +639,35 @@ export default function NewCase() {
                         borderColor: selected ? colors.navy : colors.line,
                         backgroundColor: selected ? colors.navy : '#fff',
                         borderRadius: 5,
-                        paddingVertical: 7,
+                        paddingVertical: 9,
                         paddingHorizontal: 10,
                       }}
                     >
-                      <T style={{ color: selected ? '#fff' : colors.navy, fontSize: 12 }}>{label}</T>
+                      <T style={{ color: selected ? '#fff' : colors.navy, fontSize: 14 }}>{label}</T>
                     </Pressable>
                   );
                 })}
               </View>
               {documents[index] === 'presented' && (
                 <>
-                  <Btn
-                    label={pdfs[index] ? bilingual('PDF बदला', 'Replace PDF') : bilingual('PDF जोडा', 'Attach PDF')}
-                    kind="ghost"
-                    disabled={busy || scanningIndex !== null}
-                    onPress={() => void choosePdf(index)}
-                  />
-                  <Btn
-                    label={scanningIndex === index
-                      ? bilingual('पृष्ठ स्कॅन होत आहे...', 'Scanning pages...')
-                      : bilingual('कॅमेऱ्यातून स्कॅन करा', 'Scan with camera')}
-                    kind="ghost"
-                    disabled={busy || scanningIndex !== null}
-                    onPress={() => void scanPdf(index)}
-                  />
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <Btn
+                      style={{ flex: 1, paddingHorizontal: 6 }}
+                      label={pdfs[index] ? bilingual('PDF बदला', 'Replace PDF') : bilingual('PDF जोडा', 'Attach PDF')}
+                      kind="ghost"
+                      disabled={busy || scanningIndex !== null}
+                      onPress={() => void choosePdf(index)}
+                    />
+                    <Btn
+                      style={{ flex: 1, paddingHorizontal: 6 }}
+                      label={scanningIndex === index
+                        ? bilingual('स्कॅन होत आहे...', 'Scanning...')
+                        : bilingual('स्कॅन करा', 'Scan PDF')}
+                      kind="ghost"
+                      disabled={busy || scanningIndex !== null}
+                      onPress={() => void scanPdf(index)}
+                    />
+                  </View>
                   {pdfs[index] && <T muted>{fileName} · {pdfs[index].name}</T>}
                 </>
               )}
@@ -604,12 +678,89 @@ export default function NewCase() {
           label={busy
             ? bilingual('नोंद जतन होत आहे...', 'Saving inspection...')
             : firstNoticeRequired
-              ? bilingual('पाहणी जतन करा आणि पहिली नोटीस तयार करा', 'Save inspection and prepare First Notice')
+              ? bilingual('पाहणी जतन करा आणि पहिल्या नोटीसीकडे जा', 'Save visit and continue to First Notice')
               : bilingual('पाहणी जतन करा आणि पुढे जा', 'Save inspection and continue')}
           disabled={busy || scanningIndex !== null}
           onPress={() => void submit()}
         />
       </Card>
     </Screen>
+    <Modal visible={!!scanSession} animationType="slide" onRequestClose={() => setScanSession(null)}>
+      <View style={{ flex: 1, backgroundColor: colors.bg, padding: 16, paddingTop: 24, gap: 14 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <View style={{ flex: 1 }}>
+            <H>{bilingual('कागदपत्र पृष्ठे स्कॅन करा', 'Scan document pages')}</H>
+            <T muted>{scanSession ? bilingual(
+              `${scanSession.pages.length} पृष्ठे निश्चित केली${scanSession.pendingPage ? ` · पृष्ठ ${scanSession.pages.length + 1} तपासणीसाठी` : ''}`,
+              `${scanSession.pages.length} page(s) confirmed${scanSession.pendingPage ? ` · page ${scanSession.pages.length + 1} to review` : ''}`,
+            ) : ''}</T>
+          </View>
+          <Pressable accessibilityRole="button" onPress={() => setScanSession(null)} style={{ padding: 10 }}>
+            <T style={{ color: colors.red }}>{bilingual('रद्द', 'Cancel')}</T>
+          </Pressable>
+        </View>
+        {scanSession?.pendingPage ? (
+          <View style={{ flex: 1, gap: 12 }}>
+            <T muted>{bilingual(
+              `पृष्ठ ${scanSession.pages.length + 1} तपासा. टिक केल्यावर पुढील पृष्ठ स्कॅन करू शकता किंवा पूर्ण करू शकता.`,
+              `Review page ${scanSession.pages.length + 1}. Confirm it to scan another page or finish.`,
+            )}</T>
+            <Image
+              source={{ uri: `data:image/jpeg;base64,${scanSession.pendingPage}` }}
+              resizeMode="contain"
+              style={{ width: '100%', flex: 1, minHeight: 240, backgroundColor: '#fff', borderRadius: 6 }}
+            />
+            <View style={{ gap: 8 }}>
+              <Btn
+                kind="ghost"
+                disabled={scanningIndex !== null}
+                label={scanningIndex !== null
+                  ? bilingual('कॅमेरा उघडत आहे...', 'Opening camera...')
+                  : bilingual('पुन्हा स्कॅन करा', 'Retake this page')}
+                onPress={() => void retakeScanPage()}
+              />
+              <Btn
+                disabled={scanningIndex !== null}
+                label={bilingual('✓ पृष्ठ निश्चित करा', '✓ Confirm page')}
+                onPress={confirmScanPage}
+              />
+            </View>
+          </View>
+        ) : (
+          <>
+            <ScrollView horizontal contentContainerStyle={{ gap: 10, alignItems: 'center' }}>
+              {scanSession?.pages.map((page, index) => (
+                <View key={index} style={{ gap: 6 }}>
+                  <Image
+                    source={{ uri: `data:image/jpeg;base64,${page}` }}
+                    resizeMode="contain"
+                    style={{ width: 220, height: 300, backgroundColor: '#fff', borderRadius: 6 }}
+                  />
+                  <T muted>{bilingual(`पृष्ठ ${index + 1}`, `Page ${index + 1}`)}</T>
+                </View>
+              ))}
+            </ScrollView>
+            <View style={{ gap: 8 }}>
+              <Btn
+                kind="ghost"
+                disabled={scanningIndex !== null}
+                label={scanningIndex !== null
+                  ? bilingual('कॅमेरा उघडत आहे...', 'Opening camera...')
+                  : bilingual('＋ पुढील पृष्ठ स्कॅन करा', '+ Scan another page')}
+                onPress={() => void addScanPage()}
+              />
+              <Btn
+                disabled={scanningIndex !== null || !scanSession?.pages.length}
+                label={scanningIndex !== null
+                  ? bilingual('PDF तयार होत आहे...', 'Creating PDF...')
+                  : bilingual('✓ पूर्ण करा आणि PDF जोडा', '✓ Finish and attach PDF')}
+                onPress={() => void finishScan()}
+              />
+            </View>
+          </>
+        )}
+      </View>
+    </Modal>
+    </>
   );
 }

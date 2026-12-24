@@ -10,7 +10,7 @@ export function LanguageToggle() {
   const setLanguage = useLanguageStore((s) => s.setLanguage);
   return (
     <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <Text style={{ color: colors.muted, fontSize: 12 }}>{t('language.label', language)}:</Text>
+      <Text style={{ color: colors.muted, fontSize: 14 }}>{t('language.label', language)}:</Text>
       {(['mr', 'en'] as const).map((value) => (
         <Pressable
           key={value}
@@ -26,7 +26,7 @@ export function LanguageToggle() {
             backgroundColor: language === value ? colors.navy : '#fff',
           }}
         >
-          <Text style={{ color: language === value ? '#fff' : colors.navy, fontWeight: '700', fontSize: 12 }}>
+          <Text style={{ color: language === value ? '#fff' : colors.navy, fontWeight: '700', fontSize: 14 }}>
             {t(value === 'mr' ? 'language.marathi' : 'language.english', language)}
           </Text>
         </Pressable>
@@ -47,10 +47,10 @@ export const Card = ({ children, style }: { children: React.ReactNode; style?: V
 
 export const H = ({ children }: { children: React.ReactNode }) => <Text style={s.h}>{children}</Text>;
 export const T = ({ children, muted, bold, style, numberOfLines }: { children: React.ReactNode; muted?: boolean; bold?: boolean; style?: object; numberOfLines?: number }) => (
-  <Text numberOfLines={numberOfLines} style={[{ color: muted ? colors.muted : colors.text, fontSize: 14 }, bold && { fontWeight: '700' }, style]}>{children}</Text>
+  <Text numberOfLines={numberOfLines} style={[{ color: muted ? colors.muted : colors.text, fontSize: 16 }, bold && { fontWeight: '700' }, style]}>{children}</Text>
 );
 
-export function Btn({ label, onPress, kind = 'primary', disabled }: { label: string; onPress: () => void; kind?: 'primary' | 'ghost' | 'danger'; disabled?: boolean }) {
+export function Btn({ label, onPress, kind = 'primary', disabled, style }: { label: string; onPress: () => void; kind?: 'primary' | 'ghost' | 'danger'; disabled?: boolean; style?: ViewStyle }) {
   const bg = kind === 'primary' ? colors.navy : kind === 'danger' ? colors.red : 'transparent';
   const fg = kind === 'ghost' ? colors.navy : '#fff';
   return (
@@ -59,9 +59,9 @@ export function Btn({ label, onPress, kind = 'primary', disabled }: { label: str
       accessibilityState={{ disabled: !!disabled }}
       onPress={onPress}
       disabled={disabled}
-      style={[s.btn, { backgroundColor: bg, borderColor: kind === 'ghost' ? colors.navy : bg, opacity: disabled ? 0.4 : 1 }]}
+      style={[s.btn, style, { backgroundColor: bg, borderColor: kind === 'ghost' ? colors.navy : bg, opacity: disabled ? 0.4 : 1 }]}
     >
-      <Text style={{ color: fg, fontWeight: '700' }}>{label}</Text>
+      <Text style={{ color: fg, fontWeight: '700', fontSize: 16 }}>{label}</Text>
     </Pressable>
   );
 }
@@ -69,7 +69,7 @@ export function Btn({ label, onPress, kind = 'primary', disabled }: { label: str
 export function Pill({ label, color }: { label: string; color: string }) {
   return (
     <View style={{ backgroundColor: color + '22', borderRadius: 20, paddingHorizontal: 10, paddingVertical: 3, alignSelf: 'flex-start' }}>
-      <Text style={{ color, fontSize: 12, fontWeight: '700' }}>{label}</Text>
+      <Text style={{ color, fontSize: 14, fontWeight: '700' }}>{label}</Text>
     </View>
   );
 }
@@ -77,15 +77,15 @@ export function Pill({ label, color }: { label: string; color: string }) {
 export function Field({ label, ...p }: TextInputProps & { label: string }) {
   return (
     <View style={{ gap: 4 }}>
-      <Text style={{ color: colors.muted, fontSize: 12 }}>{label}</Text>
-      <TextInput {...p} accessibilityLabel={label} placeholderTextColor="#9CA3AF" style={[s.input, p.multiline && { minHeight: 70, textAlignVertical: 'top' }]} />
+      <Text style={{ color: colors.muted, fontSize: 15 }}>{label}</Text>
+      <TextInput {...p} accessibilityLabel={label} placeholderTextColor="#6B7280" style={[s.input, p.multiline && { minHeight: 80, textAlignVertical: 'top' }]} />
     </View>
   );
 }
 
 const s = StyleSheet.create({
   card: { backgroundColor: colors.card, borderRadius: 8, padding: 14, gap: 8, borderWidth: 1, borderColor: colors.line },
-  h: { fontSize: 18, fontWeight: '800', color: colors.navy },
-  btn: { borderRadius: 6, borderWidth: 1.5, paddingVertical: 12, paddingHorizontal: 16, alignItems: 'center' },
-  input: { borderWidth: 1, borderColor: colors.line, borderRadius: 8, padding: 10, backgroundColor: '#fff', color: colors.text },
+  h: { fontSize: 20, fontWeight: '800', color: colors.navy },
+  btn: { borderRadius: 6, borderWidth: 1.5, paddingVertical: 14, paddingHorizontal: 16, alignItems: 'center' },
+  input: { borderWidth: 1, borderColor: colors.line, borderRadius: 8, padding: 12, backgroundColor: '#fff', color: colors.text, fontSize: 16 },
 });

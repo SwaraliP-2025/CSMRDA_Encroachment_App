@@ -1,10 +1,10 @@
 import React, { useEffect, useRef } from 'react';
-import { Alert } from 'react-native';
+import { Alert, View } from 'react-native';
 import { Tabs } from 'expo-router';
 import { colors } from '../../src/theme';
 import { useNow, useStore } from '../../src/store';
 import { getAlerts, operationalCases } from '../../src/rules';
-import { BrandHeader, OfficialHeaderMarks } from '../../src/BrandHeader';
+import { BrandHeader, MaharashtraHeaderMark, SatyamevHeaderMark } from '../../src/BrandHeader';
 import { ControlPanelMenu } from '../../src/ControlPanelMenu';
 import { backendConfigured } from '../../src/backend';
 import { useLanguageStore, t } from '../../src/i18n';
@@ -34,8 +34,9 @@ export default function TabsLayout() {
       headerTintColor: '#fff',
       headerTitleAlign: 'center',
       headerTitle: () => <BrandHeader />,
-      headerLeft: () => <ControlPanelMenu />,
-      headerRight: () => <OfficialHeaderMarks />,
+      headerLeft: () => <View style={{ flexDirection: 'row', alignItems: 'center' }}><ControlPanelMenu /><SatyamevHeaderMark /></View>,
+      headerRight: () => <MaharashtraHeaderMark />,
+      tabBarLabelStyle: { fontSize: 13 },
       tabBarActiveTintColor: colors.navy,
       tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.line },
     }}>

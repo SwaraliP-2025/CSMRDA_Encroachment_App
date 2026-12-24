@@ -1,6 +1,7 @@
 import { Asset } from 'expo-asset';
 import { Directory, File, Paths } from 'expo-file-system';
 import * as Print from 'expo-print';
+import { Platform } from 'react-native';
 import { Case, Notice } from './types';
 
 const templates: Record<Notice['no'], number[]> = {
@@ -179,7 +180,8 @@ export async function generateNoticePdf(c: Case, notice: Notice) {
     margins: { top: 0, right: 0, bottom: 0, left: 0 },
   });
   const expectedPages = pages.length + annexPages.length;
-  if (result.numberOfPages !== expectedPages) {
+  const androidPageCountOverreported = Platform.OS === 'android' && result.numberOfPages === expectedPages + 1;
+  if (result.numberOfPages !== expectedPages && !androidPageCountOverreported) {
     throw new Error(`The generated notice has ${result.numberOfPages} pages; ${expectedPages} pages were expected.`);
   }
   if (new File(result.uri).size > 10 * 1024 * 1024) {

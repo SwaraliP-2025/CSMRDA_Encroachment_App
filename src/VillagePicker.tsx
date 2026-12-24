@@ -70,7 +70,7 @@ export function VillagePicker({
               autoCorrect={false}
               onChangeText={setQuery}
               placeholder={language === 'mr' ? 'मराठी किंवा इंग्रजीत शोधा' : 'Search in Marathi or English'}
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor="#6B7280"
               style={styles.search}
               value={query}
             />
@@ -144,6 +144,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: '#fff',
     color: colors.text,
+    fontSize: 16,
   },
   list: {
     flex: 1,

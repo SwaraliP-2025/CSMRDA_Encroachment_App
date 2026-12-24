@@ -45,18 +45,18 @@ export function DonutChart({ data, total }: { data: ChartDatum[]; total: number 
         </Svg>
         <View style={{ position: 'absolute', alignItems: 'center', gap: 1 }}>
           <T bold style={{ fontSize: 23, lineHeight: 27 }}>{total}</T>
-          <T muted style={{ fontSize: 9, letterSpacing: 0.7 }}>{bilingual('एकूण', 'TOTAL')}</T>
+          <T muted style={{ fontSize: 14, letterSpacing: 0.7 }}>{bilingual('एकूण', 'TOTAL')}</T>
         </View>
       </View>
       <View style={{ flex: 1, gap: 7 }}>
         {data.map((item) => (
           <View key={item.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <View style={{ width: 9, height: 9, borderRadius: 3, backgroundColor: item.color }} />
-            <T muted style={{ flex: 1, fontSize: 11 }} numberOfLines={1}>{item.label}</T>
-            <View style={{ minWidth: 29, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 7, alignItems: 'center', backgroundColor: '#F1F3F6' }}>
-              <T bold style={{ fontSize: 11 }}>{item.value}</T>
+            <T muted style={{ flex: 1, fontSize: 14 }} numberOfLines={1}>{item.label}</T>
+            <View style={{ minWidth: 34, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 7, alignItems: 'center', backgroundColor: '#F1F3F6' }}>
+              <T bold style={{ fontSize: 14 }}>{item.value}</T>
             </View>
-            <T muted style={{ width: 31, textAlign: 'right', fontSize: 10 }}>
+            <T muted style={{ width: 40, textAlign: 'right', fontSize: 13 }}>
               {total > 0 ? `${Math.round(item.value / total * 100)}%` : '0%'}
             </T>
           </View>
@@ -73,9 +73,9 @@ export function HorizontalBars({ data }: { data: ChartDatum[] }) {
       {data.map((item) => (
         <View key={item.label} style={{ gap: 6 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-            <T muted style={{ flex: 1, fontSize: 12 }}>{item.label}</T>
-            <View style={{ minWidth: 32, paddingHorizontal: 7, paddingVertical: 3, borderRadius: 7, alignItems: 'center', backgroundColor: '#F1F3F6' }}>
-              <T bold style={{ fontSize: 11 }}>{item.value}</T>
+            <T muted style={{ flex: 1, fontSize: 14 }}>{item.label}</T>
+            <View style={{ minWidth: 36, paddingHorizontal: 7, paddingVertical: 3, borderRadius: 7, alignItems: 'center', backgroundColor: '#F1F3F6' }}>
+              <T bold style={{ fontSize: 14 }}>{item.value}</T>
             </View>
           </View>
           <View style={{ height: 8, borderRadius: 5, backgroundColor: '#E8EDF4', overflow: 'hidden' }}>

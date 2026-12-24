@@ -81,7 +81,7 @@ export function InspectionDocuments({ caseRecord }: { caseRecord: Case }) {
         <View key={document.id} style={{ gap: 5, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.line }}>
           <T bold>{document.checklistIndex + 1}. {language === 'mr' ? DOC_CHECKLIST_MR[document.checklistIndex] : DOC_CHECKLIST[document.checklistIndex]}</T>
           <T muted>{document.fileName}</T>
-          <T muted style={{ fontSize: 12 }}>{bilingual('मूळ फाइल', 'Original file')}: {document.originalFileName} · {(document.sizeBytes / (1024 * 1024)).toFixed(2)} MB</T>
+          <T muted style={{ fontSize: 14 }}>{bilingual('मूळ फाइल', 'Original file')}: {document.originalFileName} · {(document.sizeBytes / (1024 * 1024)).toFixed(2)} MB</T>
           <Btn
             kind="ghost"
             disabled={openingId === document.id}

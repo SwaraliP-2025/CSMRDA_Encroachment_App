@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, View } from 'react-native';
 import { useRouter, useSegments, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { colors } from '../src/theme';
-import { BrandHeader, OfficialHeaderMarks } from '../src/BrandHeader';
+import { BackBrandLeft, BrandHeader, MaharashtraHeaderMark } from '../src/BrandHeader';
 import { account, backendConfigIncomplete, backendConfigured } from '../src/backend';
 import { useAuthStore } from '../src/auth';
 import { useStore } from '../src/store';
@@ -87,7 +87,8 @@ export default function RootLayout() {
         headerTintColor: '#fff',
         headerTitleAlign: 'center',
         headerTitle: () => <BrandHeader />,
-        headerRight: () => <OfficialHeaderMarks />,
+        headerLeft: ({ canGoBack }) => <BackBrandLeft canGoBack={canGoBack} />,
+        headerRight: () => <MaharashtraHeaderMark />,
       }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="login" options={{ title: language === 'mr' ? 'कर्मचारी लॉगिन' : 'Staff sign-in' }} />

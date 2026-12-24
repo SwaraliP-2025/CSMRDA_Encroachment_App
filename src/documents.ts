@@ -66,7 +66,11 @@ export async function createScannedInspectionPdf(pages: string[]) {
     html,
     margins: { top: 0, right: 0, bottom: 0, left: 0 },
   });
-  if (result.numberOfPages !== undefined && result.numberOfPages !== pages.length) {
+  const androidPageCountOverreported = Platform.OS === 'android' && result.numberOfPages === pages.length + 1;
+  if (result.numberOfPages !== undefined &&
+    result.numberOfPages !== pages.length &&
+    !androidPageCountOverreported
+  ) {
     throw new Error(`The scanned PDF has ${result.numberOfPages} pages; ${pages.length} were captured.`);
   }
   const data = await new ExpoFile(result.uri).arrayBuffer();
