@@ -1,0 +1,18 @@
+node_modules/
+.expo/
+dist/
+.env*
+!.env.example
+
+# The GIS folder is a separate working repository; app runtime assets live in app-gis/.
+/GIS/
+/GIS_filesfromtpdept/
+/GIS (2).zip
+
+# Source GIS exports and reference documents are not required by the app.
+/CSMRDA_311_Village_Boundaries_Converted.geojson
+/CSMRDA_Villages_List_By_Taluka-v2.docx
+/CSMRDA_Villages_List_By_Taluka_Marathi.docx
+/SecondNoticeFormat.pdf
+/ThirdNoticeFormat.pdf
+/notice1format.pdf

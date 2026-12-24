@@ -1,0 +1,325 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  SITE_VISITOR
+  ADMIN
+}
+
+enum CaseStatus {
+  OPEN
+  CLOSED
+}
+
+enum ChecklistItemKey {
+  ITEM_01
+  ITEM_02
+  ITEM_03
+  ITEM_04
+  ITEM_05
+  ITEM_06
+  ITEM_07
+  ITEM_08
+  ITEM_09
+  ITEM_10
+  ITEM_11
+  ITEM_12
+}
+
+enum ChecklistOutcome {
+  NOT_RECORDED
+  YES
+  NO
+  NOT_APPLICABLE
+}
+
+enum NoticeStatus {
+  DRAFT
+  ISSUED
+  SERVED
+  CANCELLED
+}
+
+model User {
+  id                    String               @id @default(cuid())
+  name                  String
+  email                 String               @unique
+  phone                 String?
+  passwordHash          String
+  role                  UserRole             @default(SITE_VISITOR)
+  isActive              Boolean              @default(true)
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
+  cases                 EncroachmentCase[]   @relation("CaseCreator")
+  checklistEntries      ChecklistResult[]    @relation("ChecklistRecorder")
+  serviceRecords        ServiceRecord[]      @relation("ServiceRecorder")
+  handoversFrom         HandoverRecord[]     @relation("HandoverFrom")
+  handoversTo           HandoverRecord[]     @relation("HandoverTo")
+  khulasaEntries        Khulasa[]            @relation("KhulasaPreparer")
+  complianceEntries     ComplianceRecord[]   @relation("ComplianceVerifier")
+  authorityActions      AuthorityAction[]    @relation("AuthorityActionRecorder")
+  evidence              Evidence[]           @relation("EvidenceUploader")
+  alerts                Alert[]
+  mobileRefreshTokens   MobileRefreshToken[]
+  auditEntries          AuditLog[]           @relation("AuditActor")
+
+  @@index([role, isActive])
+  @@map("users")
+}
+
+model Village {
+  id        String               @id @default(cuid())
+  name      String
+  taluka    String?
+  district  String?
+  createdAt DateTime             @default(now())
+  updatedAt DateTime             @updatedAt
+  cases     EncroachmentCase[]
+
+  @@unique([name, taluka, district])
+  @@index([name])
+  @@map("villages")
+}
+
+model EncroachmentCase {
+  id                  String               @id @default(cuid())
+  referenceNumber     String?              @unique
+  title               String
+  description         String?
+  locationDescription String?
+  surveyNumber        String?
+  plotNumber          String?
+  latitude            Float?
+  longitude           Float?
+  status              CaseStatus           @default(OPEN)
+  villageId           String
+  createdById         String
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  village             Village              @relation(fields: [villageId], references: [id], onDelete: Restrict)
+  createdBy           User                 @relation("CaseCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  checklistResults    ChecklistResult[]
+  notices             Notice[]
+  serviceRecords      ServiceRecord[]
+  handovers           HandoverRecord[]
+  khulasa             Khulasa[]
+  complianceRecords   ComplianceRecord[]
+  panchnama           Panchnama?
+  authorityActions    AuthorityAction[]
+  evidence            Evidence[]
+  alerts              Alert[]
+  auditEntries        AuditLog[]
+
+  @@index([createdById, status, updatedAt])
+  @@index([villageId, status])
+  @@map("cases")
+}
+
+model ChecklistResult {
+  id           String            @id @default(cuid())
+  caseId       String
+  itemKey      ChecklistItemKey
+  outcome      ChecklistOutcome  @default(NOT_RECORDED)
+  notes        String?
+  recordedById String?
+  recordedAt   DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  case         EncroachmentCase  @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  recordedBy   User?             @relation("ChecklistRecorder", fields: [recordedById], references: [id], onDelete: SetNull)
+
+  @@unique([caseId, itemKey])
+  @@index([recordedById])
+  @@map("checklist_results")
+}
+
+model Notice {
+  id                 String            @id @default(cuid())
+  caseId             String
+  sequenceNumber     Int
+  status             NoticeStatus      @default(DRAFT)
+  documentStorageKey String?
+  issuedAt           DateTime?
+  servedAt           DateTime?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  case               EncroachmentCase  @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  serviceRecords     ServiceRecord[]
+
+  @@unique([caseId, sequenceNumber])
+  @@index([status, issuedAt])
+  @@map("notices")
+}
+
+model ServiceRecord {
+  id               String            @id @default(cuid())
+  caseId           String
+  noticeId         String?
+  method           String?
+  recipientName    String?
+  servedAt         DateTime?
+  resultNotes      String?
+  recordedById     String?
+  createdAt        DateTime          @default(now())
+  case             EncroachmentCase  @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  notice           Notice?           @relation(fields: [noticeId], references: [id], onDelete: SetNull)
+  recordedBy       User?             @relation("ServiceRecorder", fields: [recordedById], references: [id], onDelete: SetNull)
+
+  @@index([caseId, servedAt])
+  @@map("service_records")
+}
+
+model HandoverRecord {
+  id           String            @id @default(cuid())
+  caseId       String
+  fromUserId   String?
+  toUserId     String?
+  handedOverAt DateTime          @default(now())
+  notes        String?
+  createdAt    DateTime          @default(now())
+  case         EncroachmentCase  @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  fromUser     User?             @relation("HandoverFrom", fields: [fromUserId], references: [id], onDelete: SetNull)
+  toUser       User?             @relation("HandoverTo", fields: [toUserId], references: [id], onDelete: SetNull)
+
+  @@index([caseId, handedOverAt])
+  @@map("handover_records")
+}
+
+model Khulasa {
+  id            String            @id @default(cuid())
+  caseId        String            @unique
+  summary       String?
+  documentKey   String?
+  preparedById  String?
+  preparedAt    DateTime?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  case          EncroachmentCase  @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  preparedBy    User?             @relation("KhulasaPreparer", fields: [preparedById], references: [id], onDelete: SetNull)
+
+  @@map("khulasa")
+}
+
+model ComplianceRecord {
+  id             String            @id @default(cuid())
+  caseId         String
+  isCompliant    Boolean?
+  notes          String?
+  verifiedById   String?
+  verifiedAt     DateTime?
+  createdAt      DateTime          @default(now())
+  case           EncroachmentCase  @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  verifiedBy     User?             @relation("ComplianceVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+
+  @@index([caseId, verifiedAt])
+  @@map("compliance_records")
+}
+
+model Panchnama {
+  id                 String            @id @default(cuid())
+  caseId             String            @unique
+  documentStorageKey String?
+  recordedAt         DateTime?
+  notes              String?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  case               EncroachmentCase  @relation(fields: [caseId], references: [id], onDelete: Cascade)
+
+  @@map("panchnama")
+}
+
+model AuthorityAction {
+  id           String            @id @default(cuid())
+  caseId       String
+  actionType   String
+  actionDate   DateTime?
+  reference    String?
+  notes        String?
+  recordedById String?
+  createdAt    DateTime          @default(now())
+  case         EncroachmentCase  @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  recordedBy   User?             @relation("AuthorityActionRecorder", fields: [recordedById], references: [id], onDelete: SetNull)
+
+  @@index([caseId, actionDate])
+  @@map("authority_actions")
+}
+
+model Evidence {
+  id                 String            @id @default(cuid())
+  caseId             String
+  uploadedById       String?
+  fileName           String
+  storageKey         String            @unique
+  mediaType          String?
+  byteSize           Int?
+  sha256             String?
+  capturedAt         DateTime?
+  createdAt          DateTime          @default(now())
+  case               EncroachmentCase  @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  uploadedBy         User?             @relation("EvidenceUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  @@index([caseId, createdAt])
+  @@map("evidence")
+}
+
+model OutwardSequence {
+  periodKey  String   @id
+  nextNumber Int      @default(1)
+  updatedAt  DateTime @updatedAt
+
+  @@map("outward_sequences")
+}
+
+model Alert {
+  id        String            @id @default(cuid())
+  caseId    String?
+  userId    String?
+  message   String
+  readAt    DateTime?
+  createdAt DateTime          @default(now())
+  case      EncroachmentCase? @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  user      User?             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+  @@index([caseId, createdAt])
+  @@map("alerts")
+}
+
+model AuditLog {
+  id         String            @id @default(cuid())
+  actorId    String?
+  caseId     String?
+  action     String
+  targetType String
+  targetId   String
+  metadata   Json?
+  createdAt  DateTime          @default(now())
+  actor      User?             @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  case       EncroachmentCase? @relation(fields: [caseId], references: [id], onDelete: SetNull)
+
+  @@index([actorId, createdAt])
+  @@index([caseId, createdAt])
+  @@index([targetType, targetId])
+  @@map("audit_logs")
+}
+
+model MobileRefreshToken {
+  id            String    @id @default(cuid())
+  tokenHash     String    @unique
+  familyId      String
+  userId        String
+  expiresAt     DateTime
+  revokedAt     DateTime?
+  replacedByHash String?
+  createdAt     DateTime  @default(now())
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([familyId, revokedAt])
+  @@index([userId, expiresAt])
+  @@map("mobile_refresh_tokens")
+}

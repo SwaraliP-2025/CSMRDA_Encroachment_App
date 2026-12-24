@@ -1,0 +1,47 @@
+{
+  "expo": {
+    "name": "CSMRDA Encroachment",
+    "slug": "csmrda-encroachment",
+    "version": "0.1.0",
+    "scheme": "csmrda",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-notifications",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": false,
+          "cameraPermission": "Allow CSMRDA Encroachment to scan documents and capture case evidence.",
+          "microphonePermission": "Allow CSMRDA Encroachment to record video evidence."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow CSMRDA Encroachment to attach the site location to inspection photos."
+        }
+      ],
+      "expo-sharing",
+      "expo-asset",
+      "expo-secure-store"
+    ],
+    "android": {
+      "package": "in.gov.csmrda.encroachment",
+      "usesCleartextTraffic": false,
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION"
+      ]
+    },
+    "ios": {
+      "bundleIdentifier": "in.gov.csmrda.encroachment"
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "csmrda-appwrite-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "node-appwrite": "^33.1.0"
+  }
+}
