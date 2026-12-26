@@ -14,8 +14,8 @@ export const queryClient = new QueryClient({
       // Retry failed requests 2 times with exponential backoff
       retry: 2,
       retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
-      // Don't refetch on mount if data is fresh
-      refetchOnMount: 'stale',
+      // Refetch on mount when data is stale
+      refetchOnMount: true,
       // Refetch when window regains focus (important for field app)
       refetchOnWindowFocus: true,
       // Refetch when connection is re-established

@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { View, ScrollView } from 'react-native';
+import { View } from 'react-native';
 import { Card, H, T, bilingual } from './ui';
 import { colors } from './theme';
 import { Case } from './types';
@@ -77,7 +77,7 @@ export function SupervisionDashboard({ cases, now, role }: SupervisionDashboardP
   const totalCases = analytics.openCases + analytics.closedCases + analytics.panchnama + analytics.noNotice;
 
   return (
-    <ScrollView contentContainerStyle={{ gap: 12, padding: 12 }}>
+    <View style={{ gap: 12 }}>
       {/* Executive Summary */}
       <Card style={{ gap: 12 }}>
         <H>{bilingual('पर्यवेक्षण आढावा', 'Supervision Overview')}</H>
@@ -141,10 +141,10 @@ export function SupervisionDashboard({ cases, now, role }: SupervisionDashboardP
       <Card>
         <H>{bilingual('मुदत अनुवर्तन', 'Deadline Tracking')}</H>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          <TileComponent n={analytics.activeCases} label={bilingual('सुरू - अपेक्षा में', 'Active - within deadline')} />
-          <TileComponent n={analytics.expiredCases} label={bilingual('मुदत लंघली', 'Deadline exceeded')} />
-          <TileComponent n={analytics.panchnama} label={bilingual('पंचनामा चरण', 'Panchnama stage')} />
-          <TileComponent n={analytics.closedCases} label={bilingual('बंद', 'Closed')} />
+          <TileComponent n={analytics.activeCases} label={bilingual('सुरू - मुदतीत', 'Active - within deadline')} />
+          <TileComponent n={analytics.expiredCases} label={bilingual('मुदत उलटली', 'Deadline exceeded')} />
+          <TileComponent n={analytics.panchnama} label={bilingual('पंचनामा टप्पा', 'Panchnama stage')} />
+          <TileComponent n={analytics.closedCases} label={bilingual('निकाली', 'Closed')} />
         </View>
       </Card>
 
@@ -154,7 +154,7 @@ export function SupervisionDashboard({ cases, now, role }: SupervisionDashboardP
         <View style={{ gap: 6 }}>
           <T>
             {bilingual(
-              `एकूण ${analytics.properties} मालमत्ता ओळखलेल्या, ${totalCases} प्रकरणे दर्ज.`,
+              `एकूण ${analytics.properties} मालमत्ता ओळखल्या, ${totalCases} प्रकरणे नोंदवली.`,
               `Total ${analytics.properties} properties identified, ${totalCases} cases recorded.`,
             )}
           </T>
@@ -166,18 +166,18 @@ export function SupervisionDashboard({ cases, now, role }: SupervisionDashboardP
           </T>
           <T>
             {bilingual(
-              `अनुपालन: ${analytics.compliant} अनुपालित, ${analytics.regularized} नियमितीकरण अनुरोध.`,
+              `अनुपालन: ${analytics.compliant} अनुपालित, ${analytics.regularized} नियमितीकरण विनंत्या.`,
               `Compliance: ${analytics.compliant} compliant, ${analytics.regularized} regularization requests.`,
             )}
           </T>
           <T>
             {bilingual(
-              `${analytics.alerts} अनुस्मारक सक्रिय; ${analytics.expiredCases} प्रकरणांची मुदत संपली.`,
+              `${analytics.alerts} सूचना सक्रिय; ${analytics.expiredCases} प्रकरणांची मुदत संपली.`,
               `${analytics.alerts} reminders active; ${analytics.expiredCases} cases with expired deadlines.`,
             )}
           </T>
         </View>
       </Card>
-    </ScrollView>
+    </View>
   );
 }

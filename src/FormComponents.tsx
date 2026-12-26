@@ -1,8 +1,9 @@
 import React from 'react';
 import { View, Text, TextInput, Pressable, StyleSheet, TextInputProps, ViewStyle } from 'react-native';
-import { Controller, FieldValues, Path, Control, FieldError } from 'react-hook-form';
+import { Controller, FieldValues, Path, PathValue, Control, FieldError, RegisterOptions } from 'react-hook-form';
 import { colors } from './theme';
 import { bilingual } from './ui';
+import { useLanguageStore } from './i18n';
 
 /**
  * FormField component that wraps TextInput with React Hook Form
@@ -21,8 +22,8 @@ export function FormField<T extends FieldValues, K extends Path<T>>({
   name: K;
   label: string | { en: string; mr: string };
   error?: FieldError;
-  defaultValue?: string | number;
-  rules?: any;
+  defaultValue?: PathValue<T, K>;
+  rules?: RegisterOptions<T, K>;
   keyboardType?: TextInputProps['keyboardType'];
   multiline?: boolean;
   placeholder?: string;
@@ -30,6 +31,7 @@ export function FormField<T extends FieldValues, K extends Path<T>>({
   editable?: boolean;
   style?: ViewStyle;
 }) {
+  useLanguageStore((s) => s.language);
   const displayLabel = typeof label === 'string' ? label : bilingual(label.mr, label.en);
 
   return (
@@ -45,13 +47,14 @@ export function FormField<T extends FieldValues, K extends Path<T>>({
             {...inputProps}
             onChangeText={onChange}
             onBlur={onBlur}
-            value={String(value || '')}
+            value={value == null ? '' : String(value)}
             accessibilityLabel={displayLabel}
             placeholderTextColor="#6B7280"
             style={[
               styles.input,
               error && styles.inputError,
               inputProps.multiline && { minHeight: 80, textAlignVertical: 'top' },
+              inputProps.style,
             ]}
           />
         )}
@@ -77,16 +80,17 @@ export function FormSelect<T extends FieldValues, K extends Path<T>>({
   control: Control<T>;
   name: K;
   label: string | { en: string; mr: string };
-  options: Array<{ value: string; label: string }>;
+  options: ReadonlyArray<{ readonly value: string; readonly label: string }>;
   error?: FieldError;
-  defaultValue?: string;
-  rules?: any;
+  defaultValue?: PathValue<T, K>;
+  rules?: RegisterOptions<T, K>;
 }) {
+  useLanguageStore((s) => s.language);
   const displayLabel = typeof label === 'string' ? label : bilingual(label.mr, label.en);
 
   return (
     <View style={styles.fieldContainer}>
-      <Text style={styles.label}>{displayLabel}</Text>
+      {!!displayLabel && <Text style={styles.label}>{displayLabel}</Text>}
       <Controller
         control={control}
         name={name}
@@ -136,9 +140,10 @@ export function FormCheckbox<T extends FieldValues, K extends Path<T>>({
   name: K;
   label: string | { en: string; mr: string };
   error?: FieldError;
-  defaultValue?: boolean;
-  rules?: any;
+  defaultValue?: PathValue<T, K>;
+  rules?: RegisterOptions<T, K>;
 }) {
+  useLanguageStore((s) => s.language);
   const displayLabel = typeof label === 'string' ? label : bilingual(label.mr, label.en);
 
   return (
@@ -196,6 +201,7 @@ export function FormSubmitButton({
   disabled?: boolean;
   error?: string;
 }) {
+  useLanguageStore((s) => s.language);
   return (
     <>
       {error && <FormErrorMessage message={error} />}

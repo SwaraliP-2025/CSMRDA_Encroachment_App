@@ -1,16 +1,10 @@
-import React, { useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import React from 'react';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Btn, Card, H, Screen, T, bilingual } from '../src/ui';
 import { colors } from '../src/theme';
-import { useLanguageStore, t } from '../src/i18n';
-import { 
-  SiteVisitRecorderGuide, 
-  SiteVisitChecklist, 
-  SiteVisitInstructions, 
-  SiteVisitReview,
-  SiteVisitStep 
-} from '../src/SiteVisitRecorder';
+import { useLanguageStore } from '../src/i18n';
+import { SiteVisitInstructions } from '../src/SiteVisitRecorder';
 import { useAuthStore, hasPermission } from '../src/auth';
 
 /**
@@ -19,9 +13,8 @@ import { useAuthStore, hasPermission } from '../src/auth';
  */
 export default function SiteVisitScreen() {
   const router = useRouter();
-  const language = useLanguageStore((s) => s.language);
+  useLanguageStore((s) => s.language);
   const role = useAuthStore((s) => s.role);
-  const [currentStep, setCurrentStep] = useState<SiteVisitStep>('start');
 
   // Check if user can record site visits
   const canRecordVisits = hasPermission(role, 'canRecordSiteVisit');
@@ -30,14 +23,14 @@ export default function SiteVisitScreen() {
     return (
       <Screen>
         <Card style={{ gap: 12, backgroundColor: '#FDECEA', borderColor: colors.red }}>
-          <H style={{ color: colors.red }}>{bilingual('अनुमति नाही', 'Access Denied')}</H>
+          <H style={{ color: colors.red }}>{bilingual('परवानगी नाही', 'Access Denied')}</H>
           <T>
             {bilingual(
-              'आपला खाते स्थळ पाहणी नोंद करण्यासाठी कॉन्फ़िगर केलेला नाही. कृपया आपल्या प्रशासकाशी संपर्क करा.',
+              'तुमच्या खात्याला स्थळ पाहणी नोंदवण्याची परवानगी नाही. कृपया प्रशासकाशी संपर्क साधा.',
               'Your account is not configured to record site visits. Please contact your administrator.',
             )}
           </T>
-          <Btn label={bilingual('परत जा', 'Go back')} onPress={() => router.back()} />
+          <Btn label={bilingual('मागे जा', 'Go back')} onPress={() => router.back()} />
         </Card>
       </Screen>
     );
@@ -45,21 +38,21 @@ export default function SiteVisitScreen() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ gap: 16, paddingBottom: 20 }} showsVerticalScrollIndicator={false}>
+      <View style={{ gap: 16 }}>
         {/* Welcome Card */}
         <Card style={{ gap: 12, backgroundColor: colors.navy + '15', borderColor: colors.navy }}>
-          <H style={{ color: colors.navy }}>{bilingual('स्थळ पाहणी नोंदवणे आरंभ करा', 'Start Recording Site Visit')}</H>
+          <H style={{ color: colors.navy }}>{bilingual('स्थळ पाहणी नोंद सुरू करा', 'Start Recording Site Visit')}</H>
           <T>
             {bilingual(
-              'यह पेज नई प्रकरण रिकॉर्ड करने के लिए चरण-दर-चरण निर्देश प्रदान करता है। शुरुआत करने के लिए "नई पाहणी" बटन दबाएं।',
-              'This page provides step-by-step guidance for recording a new case. Press the "New site visit" button below to begin.',
+              'हे पान नवीन प्रकरण नोंदवण्यासाठी टप्प्याटप्प्याने मार्गदर्शन देते. सुरू करण्यासाठी खालील "नवीन स्थळ पाहणी नोंदवा" बटण दाबा.',
+              'This page provides step-by-step guidance for recording a new case. Press the "Record new site visit" button below to begin.',
             )}
           </T>
         </Card>
 
         {/* Quick Start Button */}
-        <Btn 
-          label={bilingual('नई स्थळ पाहणी नोंदवा', 'Record new site visit')} 
+        <Btn
+          label={bilingual('नवीन स्थळ पाहणी नोंदवा', 'Record new site visit')}
           onPress={() => router.push('/new')}
         />
 
@@ -68,27 +61,27 @@ export default function SiteVisitScreen() {
 
         {/* What You'll Need */}
         <Card style={{ gap: 12 }}>
-          <H>{bilingual('आपको किस चीज की आवश्यकता होगी', 'What You\'ll Need')}</H>
+          <H>{bilingual('लागणारे साहित्य', "What You'll Need")}</H>
           <View style={{ gap: 8 }}>
             <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
               <T style={{ fontSize: 20 }}>📍</T>
               <View style={{ flex: 1 }}>
                 <T bold>{bilingual('GPS स्थान', 'GPS Location')}</T>
-                <T muted style={{ fontSize: 12 }}>{bilingual('सटीक स्थळ समन्वय स्वचालित रूप से रिकॉर्ड किए जाएंगे', 'Site coordinates are automatically recorded')}</T>
+                <T muted style={{ fontSize: 12 }}>{bilingual('अचूक स्थळ निर्देशांक आपोआप नोंदवले जातील', 'Site coordinates are automatically recorded')}</T>
               </View>
             </View>
             <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
               <T style={{ fontSize: 20 }}>📱</T>
               <View style={{ flex: 1 }}>
-                <T bold>{bilingual('कैमरा और माइक्रोफोन', 'Camera & Microphone')}</T>
-                <T muted style={{ fontSize: 12 }}>{bilingual('छायाचित्र और वीडिओ साक्ष्य के लिए अनुमति दें', 'Allow camera access for photos/videos')}</T>
+                <T bold>{bilingual('कॅमेरा आणि मायक्रोफोन', 'Camera & Microphone')}</T>
+                <T muted style={{ fontSize: 12 }}>{bilingual('छायाचित्र आणि व्हिडिओ पुराव्यासाठी कॅमेरा परवानगी द्या', 'Allow camera access for photos/videos')}</T>
               </View>
             </View>
             <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
               <T style={{ fontSize: 20 }}>📄</T>
               <View style={{ flex: 1 }}>
-                <T bold>{bilingual('दस्तावेज़', 'Documents')}</T>
-                <T muted style={{ fontSize: 12 }}>{bilingual('मालिक से कागदपत्र या फोटो लें', 'Have owner documents or scan them')}</T>
+                <T bold>{bilingual('कागदपत्रे', 'Documents')}</T>
+                <T muted style={{ fontSize: 12 }}>{bilingual('मालकाकडील कागदपत्रे घ्या किंवा स्कॅन करा', 'Have owner documents or scan them')}</T>
               </View>
             </View>
           </View>
@@ -96,31 +89,31 @@ export default function SiteVisitScreen() {
 
         {/* Common Issues */}
         <Card style={{ gap: 12 }}>
-          <H>{bilingual('सामान्य प्रश्न', 'FAQ')}</H>
+          <H>{bilingual('नेहमीचे प्रश्न', 'FAQ')}</H>
           <View style={{ gap: 10 }}>
             <View style={{ gap: 4 }}>
-              <T bold style={{ fontSize: 13 }}>{bilingual('Q: GPS स्थान प्राप्त नहीं हो सकता', 'Q: Cannot get GPS location')}</T>
-              <T muted style={{ fontSize: 12 }}>{bilingual('स्थान सेवाएं सक्षम करें और बाहर जाएं। थोड़ी देर में पुनः प्रयास करें।', 'Enable location services. Go outside and retry in a moment.')}</T>
+              <T bold style={{ fontSize: 13 }}>{bilingual('प्र: GPS स्थान मिळत नाही', 'Q: Cannot get GPS location')}</T>
+              <T muted style={{ fontSize: 12 }}>{bilingual('स्थान सेवा सुरू करा आणि मोकळ्या जागेत पुन्हा प्रयत्न करा.', 'Enable location services. Go outside and retry in a moment.')}</T>
             </View>
             <View style={{ gap: 4 }}>
-              <T bold style={{ fontSize: 13 }}>{bilingual('Q: कागदपत्र स्कैन करने में समस्या', 'Q: Cannot scan documents')}</T>
-              <T muted style={{ fontSize: 12 }}>{bilingual('कैमरा परमिशन की जाँच करें। PDF अपलोड विकल्प का उपयोग करें।', 'Check camera permissions. Use PDF upload option instead.')}</T>
+              <T bold style={{ fontSize: 13 }}>{bilingual('प्र: कागदपत्र स्कॅन करताना अडचण', 'Q: Cannot scan documents')}</T>
+              <T muted style={{ fontSize: 12 }}>{bilingual('कॅमेरा परवानगी तपासा किंवा PDF अपलोड पर्याय वापरा.', 'Check camera permissions. Use PDF upload option instead.')}</T>
             </View>
             <View style={{ gap: 4 }}>
-              <T bold style={{ fontSize: 13 }}>{bilingual('Q: सभी 12 कागदपत्र आवश्यक हैं?', 'Q: Are all 12 documents required?')}</T>
-              <T muted style={{ fontSize: 12 }}>{bilingual('नहीं, केवल उपस्थित/अनुपस्थित चिन्हित करें। नोटिस 1 जारी किया जाएगा यदि कोई अनुपस्थित है।', 'No, mark what\'s present/absent. Notice 1 issues if documents missing.')}</T>
+              <T bold style={{ fontSize: 13 }}>{bilingual('प्र: सर्व 12 कागदपत्रे आवश्यक आहेत का?', 'Q: Are all 12 documents required?')}</T>
+              <T muted style={{ fontSize: 12 }}>{bilingual('नाही, उपलब्ध / उपलब्ध नाही / लागू नाही असे नोंदवा. कोणतेही लागू कागदपत्र नसल्यास नोटीस 1 जारी होईल.', "No, mark what's present/absent. Notice 1 issues if documents missing.")}</T>
             </View>
           </View>
         </Card>
 
         {/* Tips */}
         <Card style={{ gap: 12 }}>
-          <H>{bilingual('सर्वोत्तम प्रथाएं', 'Best Practices')}</H>
+          <H>{bilingual('उत्तम पद्धती', 'Best Practices')}</H>
           <View style={{ gap: 6 }}>
-            <T muted>✓ {bilingual('स्पष्ट साइट फोटो: सामान्य दृश्य + विवरण', 'Clear site photos: Overview + details')}</T>
-            <T muted>✓ {bilingual('सभी कागदपत्रों को दोनों तरफ से स्कैन करें', 'Scan all documents both sides')}</T>
-            <T muted>✓ {bilingual('GPS सटीकता: यदि संभव हो तो 10 मीटर के भीतर', 'GPS accuracy: Within 10m if possible')}</T>
-            <T muted>✓ {bilingual('महत्वपूर्ण टिप्पणी जोड़ें जो नोटिस में दिखनी चाहिए', 'Add notes that should appear in notices')}</T>
+            <T muted>✓ {bilingual('स्पष्ट स्थळ छायाचित्रे: संपूर्ण दृश्य + तपशील', 'Clear site photos: Overview + details')}</T>
+            <T muted>✓ {bilingual('सर्व कागदपत्रे दोन्ही बाजूंनी स्कॅन करा', 'Scan all documents both sides')}</T>
+            <T muted>✓ {bilingual('GPS अचूकता: शक्य असल्यास 10 मीटरच्या आत', 'GPS accuracy: Within 10m if possible')}</T>
+            <T muted>✓ {bilingual('नोटीसमध्ये आवश्यक असलेल्या महत्त्वाच्या टिप्पण्या जोडा', 'Add notes that should appear in notices')}</T>
           </View>
         </Card>
 
@@ -128,12 +121,12 @@ export default function SiteVisitScreen() {
         <Card style={{ gap: 8, backgroundColor: '#F3F5F7' }}>
           <T muted style={{ fontSize: 12, textAlign: 'center' }}>
             {bilingual(
-              'यदि समस्याएं हैं तो सहायता के लिए अपने पर्यवेक्षक से संपर्क करें।',
+              'अडचण आल्यास कृपया आपल्या पर्यवेक्षकांशी संपर्क साधा.',
               'Contact your supervisor for help if you encounter issues.',
             )}
           </T>
         </Card>
-      </ScrollView>
+      </View>
     </Screen>
   );
 }

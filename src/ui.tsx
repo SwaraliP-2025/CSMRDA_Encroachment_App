@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, ViewStyle, TextInputProps } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, TextStyle, View, ViewStyle, TextInputProps } from 'react-native';
 import { colors } from './theme';
 import { chooseLanguage, t, useLanguageStore } from './i18n';
 
@@ -45,8 +45,8 @@ export const Card = ({ children, style }: { children: React.ReactNode; style?: V
   <View style={[s.card, style]}>{children}</View>
 );
 
-export const H = ({ children }: { children: React.ReactNode }) => <Text style={s.h}>{children}</Text>;
-export const T = ({ children, muted, bold, style, numberOfLines }: { children: React.ReactNode; muted?: boolean; bold?: boolean; style?: object; numberOfLines?: number }) => (
+export const H = ({ children, style }: { children: React.ReactNode; style?: TextStyle }) => <Text style={[s.h, style]}>{children}</Text>;
+export const T = ({ children, muted, bold, style, numberOfLines }: { children: React.ReactNode; muted?: boolean; bold?: boolean; style?: TextStyle; numberOfLines?: number }) => (
   <Text numberOfLines={numberOfLines} style={[{ color: muted ? colors.muted : colors.text, fontSize: 16 }, bold && { fontWeight: '700' }, style]}>{children}</Text>
 );
 
@@ -59,7 +59,7 @@ export function Btn({ label, onPress, kind = 'primary', disabled, style }: { lab
       accessibilityState={{ disabled: !!disabled }}
       onPress={onPress}
       disabled={disabled}
-      style={[s.btn, style, { backgroundColor: bg, borderColor: kind === 'ghost' ? colors.navy : bg, opacity: disabled ? 0.4 : 1 }]}
+      style={[s.btn, { backgroundColor: bg, borderColor: kind === 'ghost' ? colors.navy : bg, opacity: disabled ? 0.4 : 1 }, style]}
     >
       <Text style={{ color: fg, fontWeight: '700', fontSize: 16 }}>{label}</Text>
     </Pressable>

@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import { VILLAGES, Village } from '../villages';
+import { VILLAGES, VillageEntry } from '../villages';
+
+export type Village = VillageEntry;
 
 /**
  * Query hook for villages - cached locally

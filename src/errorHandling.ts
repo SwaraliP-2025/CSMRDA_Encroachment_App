@@ -48,8 +48,10 @@ export function parseApiError(error: unknown): ApiError {
   }
 
   if (error instanceof TypeError) {
-    // Network error (fetch failed)
-    const isOffline = !navigator.onLine;
+    // Network error (fetch failed). On React Native navigator.onLine may be undefined.
+    const isOffline = typeof navigator !== 'undefined'
+      && typeof navigator.onLine === 'boolean'
+      && !navigator.onLine;
     if (isOffline) {
       return new ApiError(
         0,

@@ -88,19 +88,34 @@ export function fmtRemaining(dueAt: number, now: number) {
 
 export function formatTimelineText(text: string, language: 'mr' | 'en') {
   if (language === 'en') return text;
-  const inspectionMissing = text.match(/^Site inspection recorded; (\d+) listed document\(s\) not produced\. Notice 1 issued(?: · (.*))?$/);
-  if (inspectionMissing) return `स्थळ पाहणी नोंदवली; ${inspectionMissing[1]} सूचीतील कागदपत्रे सादर झाली नाहीत. नोटीस 1 जारी केली${inspectionMissing[2] ? ` · ${inspectionMissing[2]}` : ''}`;
+  const inspectionMissing = text.match(/^Site inspection recorded; (\d+) listed document\(s\) not produced\. Notice 1 (?:issued|is pending its saved soft copy)(?: · (.*))?$/);
+  if (inspectionMissing) {
+    const pending = text.includes('pending its saved soft copy');
+    return `स्थळ पाहणी नोंदवली; ${inspectionMissing[1]} सूचीतील कागदपत्रे सादर झाली नाहीत. ${pending ? 'नोटीस 1 ची सॉफ्ट कॉपी बाकी आहे' : 'नोटीस 1 जारी केली'}${inspectionMissing[2] ? ` · ${inspectionMissing[2]}` : ''}`;
+  }
   if (/^Site inspection recorded\. Required documents were verified; no notice issued\./.test(text)) {
     const note = text.split(' · ')[1];
     return `स्थळ पाहणी नोंदवली. आवश्यक कागदपत्रे पडताळली; नोटीस जारी केली नाही.${note ? ` · ${note}` : ''}`;
   }
+  const n1Saved = text.match(/^Notice 1 issued and soft copy saved \((.+)\)$/);
+  if (n1Saved) return `नोटीस 1 जारी केली आणि सॉफ्ट कॉपी जतन केली (${n1Saved[1]})`;
   const khulasa = text.match(/^Khulasa verified \((\d+\/\d+) docs\): (authorised|not justified)$/);
   if (khulasa) return `खुलासा पडताळला (${khulasa[1]} कागदपत्रे): ${khulasa[2] === 'authorised' ? 'अधिकृत' : 'असमर्थनीय'}`;
+  const review = text.match(/^Notice ([1-3]) expiry review: (complied|NOT complied)(?: · (.*))?$/);
+  if (review) return `नोटीस ${review[1]} मुदत-पश्चात तपासणी: ${review[2] === 'complied' ? 'अनुपालन झाले' : 'अनुपालन झाले नाही'}${review[3] ? ` · ${review[3]}` : ''}`;
+  const reviewClosed = text.match(/^Notice ([1-3]) compliance verified; case closed$/);
+  if (reviewClosed) return `नोटीस ${reviewClosed[1]} अनुपालन पडताळले; प्रकरण निकाली काढले`;
+  const issuedAfter = text.match(/^Notice ([23]) issued after Notice ([12]) review$/);
+  if (issuedAfter) return `नोटीस ${issuedAfter[2]} तपासणीनंतर नोटीस ${issuedAfter[1]} जारी केली`;
   const issued = text.match(/^Notice ([1-3]) issued$/);
   if (issued) return `नोटीस ${issued[1]} जारी केली`;
   const compliance = text.match(/^Notice ([23]): (complied|NOT complied)(?: · (.*))?$/);
   if (compliance) return `नोटीस ${compliance[1]}: ${compliance[2] === 'complied' ? 'अनुपालन झाले' : 'अनुपालन झाले नाही'}${compliance[3] ? ` · ${compliance[3]}` : ''}`;
-  if (text === 'Panchnama recorded') return 'पंचनामा नोंदवला';
+  if (text.startsWith('Notice 2 response recorded:')) return text.replace('Notice 2 response recorded:', 'नोटीस 2 प्रतिसाद नोंदवला:').replace('Town Planning:', 'नगररचना विभाग:');
+  if (text === 'Town Planning marked regularisation approved; case closed') return 'नगररचना विभागाने नियमितीकरण मंजूर केले; प्रकरण निकाली काढले';
+  if (text === 'Case closed with tippani: construction authorised') return 'टिप्पणीसह प्रकरण निकाली काढले: बांधकाम अधिकृत';
+  if (text === 'Case closed: owner complied') return 'प्रकरण निकाली काढले: मालकाने अनुपालन केले';
+  if (text === 'Panchnama recorded' || text === 'Panchnama recorded after Notice 3 compliance review') return 'नोटीस 3 अनुपालन तपासणीनंतर पंचनामा नोंदवला';
   if (text === 'Demolition / authority action recorded; case closed') return 'पाडकाम / प्राधिकरणाची कारवाई नोंदवली; प्रकरण निकाली काढले';
   const noticePdf = text.match(/^Notice ([1-3]) PDF generated and saved to this device$/);
   if (noticePdf) return `नोटीस ${noticePdf[1]} PDF तयार करून या उपकरणावर जतन केली`;

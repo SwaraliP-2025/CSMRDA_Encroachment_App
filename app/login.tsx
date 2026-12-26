@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Btn, Card, Field, H, Screen, T, bilingual } from '../src/ui';
 import { backendConfigIncomplete, backendConfigured } from '../src/backend';
@@ -57,17 +57,16 @@ export default function Login() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ paddingBottom: 20 }}>
-        <Card>
+      <Card>
           <H>{bilingual('कर्मचारी लॉगिन', 'Staff sign-in')}</H>
           {!backendConfigured ? (
             <>
               {localDemoMode ? (
                 <>
                   <T style={{ marginBottom: 12, color: colors.navy, fontWeight: '600' }}>
-                    {bilingual('डेमो मोड - परीक्षणासाठी किंवा उत्पादन backend वरील साक्षरांसह साइन इन करा', 'Demo Mode - for testing or sign in with production credentials')}
+                    {bilingual('डेमो मोड - परीक्षणासाठी किंवा उत्पादन backend वरील खात्यासह साइन इन करा', 'Demo Mode - for testing or sign in with production credentials')}
                   </T>
-                  <T muted style={{ marginBottom: 16 }}>{language === 'mr' ? 'खाली डेमो खाते निवडा किंवा आपली साक्षरे प्रविष्ट करा.' : 'Select a demo account below or enter your credentials.'}</T>
+                  <T muted style={{ marginBottom: 16 }}>{language === 'mr' ? 'खाली डेमो खाते निवडा किंवा आपली लॉगिन माहिती प्रविष्ट करा.' : 'Select a demo account below or enter your credentials.'}</T>
                 </>
               ) : (
                 <T>{backendConfigIncomplete
@@ -88,20 +87,16 @@ export default function Login() {
                     {Object.entries(demoCredentials).map(([email, cred]) => (
                       <Btn
                         key={email}
+                        kind="ghost"
                         label={`${cred.name} (${email})`}
                         onPress={() => void quickDemoLogin(email)}
                         disabled={busy}
-                        style={{
-                          marginBottom: 8,
-                          backgroundColor: colors.card,
-                          borderColor: colors.navy,
-                          borderWidth: 1,
-                        }}
+                        style={{ marginBottom: 8 }}
                       />
                     ))}
                     <T muted style={{ marginTop: 12, fontSize: 12 }}>
                       {language === 'mr'
-                        ? 'डेमो खाते स्थानीय परीक्षणासाठी आहेत. प्रत्येक भूमिका वेगवेगळे अनुमती आणि डैशबोर्ड दृश्य दर्शवते.'
+                        ? 'डेमो खाती स्थानिक परीक्षणासाठी आहेत. प्रत्येक भूमिका वेगवेगळ्या परवानग्या आणि डॅशबोर्ड दृश्य दर्शवते.'
                         : 'Demo accounts are for local testing. Each role shows different permissions and dashboard views.'}
                     </T>
                   </View>
@@ -119,8 +114,7 @@ export default function Login() {
               <Btn label={busy ? (language === 'mr' ? 'प्रवेश करत आहे...' : 'Signing in...') : bilingual('लॉगिन करा', 'Sign in')} disabled={busy} onPress={() => void submit()} />
             </>
           )}
-        </Card>
-      </ScrollView>
+      </Card>
     </Screen>
   );
 }

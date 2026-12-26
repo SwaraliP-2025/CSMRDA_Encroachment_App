@@ -1,37 +1,35 @@
 import React, { useState } from 'react';
-import { Alert, Platform, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import * as ImagePicker from 'expo-image-picker';
-import * as Location from 'expo-location';
-import * as ImageManipulator from 'expo-image-manipulator';
 import { useRouter } from 'expo-router';
 import { Card, H, Screen, T, bilingual } from './ui';
 import { colors } from './theme';
 import { useLanguageStore } from './i18n';
-import { useCreateCaseMutation } from './hooks/useCases';
+import { useStore } from './store';
+import { DOC_CHECKLIST } from './rules';
 import { FormField, FormSelect, FormSubmitButton, FormErrorMessage } from './FormComponents';
 import { caseCreationSchema, CaseCreationFormData } from './schemas/caseSchema';
-import { useVillagesByTaluka, useTalukas } from './hooks/useVillages';
 import { canWrite, useAuthStore } from './auth';
 import { VillagePicker } from './VillagePicker';
-import { CaseOrigin } from './types';
 
 /**
- * New case creation form using React Hook Form + Zod validation
- * Replaces manual state management with RHF for better performance
+ * Reusable case creation form using React Hook Form + Zod validation.
+ * Aligned with src/types.ts CaseOrigin and the local/shared store.
  */
-export function NewCaseFormRHF() {
+export function NewCaseFormRHF({
+  onCreated,
+}: {
+  onCreated?: (caseId: string) => void;
+} = {}) {
   const router = useRouter();
   const language = useLanguageStore((s) => s.language);
   const role = useAuthStore((s) => s.role);
   const writable = canWrite(role);
-  const createCaseMutation = useCreateCaseMutation();
-  
-  const [origin, setOrigin] = useState<CaseOrigin>('routine_survey');
-  const [complaintReference, setComplaintReference] = useState('');
-  const [complaintReceivedAt, setComplaintReceivedAt] = useState('');
-  const [selectedVillage, setSelectedVillage] = useState<{ nameEn: string; talukaEn: string; talukaMr: string } | null>(null);
+  const createCase = useStore((s) => s.createCase);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | undefined>();
+  const [talukaMr, setTalukaMr] = useState('');
 
   const {
     control,
@@ -47,15 +45,17 @@ export function NewCaseFormRHF() {
       mobile: '',
       village: '',
       taluka: '',
+      district: '',
       gatNo: '',
       maujeNumber: '',
       address: '',
-      origin: 'routine_survey',
+      origin: 'department_inspection',
+      complaintReference: '',
+      complaintReceivedAt: '',
     },
   });
 
-  const selectedTaluka = watch('taluka');
-  const { data: villagesByTaluka } = useVillagesByTaluka(selectedTaluka);
+  const origin = watch('origin');
 
   const onSubmit = async (data: CaseCreationFormData) => {
     if (!writable) {
@@ -66,30 +66,49 @@ export function NewCaseFormRHF() {
       return;
     }
 
+    setSubmitting(true);
+    setSubmitError(undefined);
     try {
-      const payload = {
-        ...data,
-        origin,
-        ...(origin === 'complaint'
-          ? {
-              ...(complaintReference.trim() ? { complaintReference: complaintReference.trim() } : {}),
-              ...(complaintReceivedAt.trim() ? { complaintReceivedAt: complaintReceivedAt.trim() } : {}),
-            }
-          : {}),
-      };
+      const caseId = await createCase(
+        {
+          ownerName: data.ownerName.trim(),
+          mobile: data.mobile?.trim() ?? '',
+          village: data.village.trim(),
+          maujeNumber: data.maujeNumber?.trim() ?? '',
+          taluka: data.taluka.trim(),
+          district: data.district?.trim() ?? '',
+          gatNo: data.gatNo.trim(),
+          address: data.address?.trim() ?? '',
+          origin: data.origin,
+          ...(data.origin === 'complaint'
+            ? {
+                ...(data.complaintReference?.trim()
+                  ? { complaintReference: data.complaintReference.trim() }
+                  : {}),
+                ...(data.complaintReceivedAt?.trim()
+                  ? { complaintReceivedAt: data.complaintReceivedAt.trim() }
+                  : {}),
+              }
+            : {}),
+        },
+        {
+          inspectedAt: Date.now(),
+          documents: DOC_CHECKLIST.map(() => 'not_presented'),
+          note: '',
+        },
+      );
 
-      await createCaseMutation.mutateAsync(payload);
-      
-      // Success - navigate to new case
-      Alert.alert(
-        bilingual('प्रकरण तयार झाले', 'Case created'),
-        bilingual('पहिली नोटीस जारी करण्यासाठी पुढे जा.', 'Proceed to issue the First Notice.'),
-      );
+      if (onCreated) {
+        onCreated(caseId);
+      } else {
+        router.replace(`/case/${caseId}`);
+      }
     } catch (error) {
-      Alert.alert(
-        bilingual('अयशस्वी', 'Failed'),
-        error instanceof Error ? error.message : String(error),
-      );
+      const message = error instanceof Error ? error.message : String(error);
+      setSubmitError(message);
+      Alert.alert(bilingual('अयशस्वी', 'Failed'), message);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -109,9 +128,8 @@ export function NewCaseFormRHF() {
   }
 
   const originOptions = [
-    { value: 'complaint', label: bilingual('तक्रार', 'Complaint') },
-    { value: 'routine_survey', label: bilingual('नियमित पाहणी', 'Routine survey') },
-    { value: 'pilot_data', label: bilingual('पायलट डेटा', 'Pilot data') },
+    { value: 'department_inspection', label: bilingual('विभागीय पाहणी', 'Department inspection') },
+    { value: 'complaint', label: bilingual('तक्रार / Takrar', 'Complaint / Takrar') },
   ] as const;
 
   return (
@@ -131,8 +149,7 @@ export function NewCaseFormRHF() {
             name="origin"
             label=""
             options={originOptions}
-            defaultValue="routine_survey"
-            rules={{ required: true }}
+            error={errors.origin}
           />
         </View>
 
@@ -143,7 +160,6 @@ export function NewCaseFormRHF() {
               name="complaintReference"
               label={bilingual('तक्रार संदर्भ क्रमांक (ऐच्छिक)', 'Complaint reference (optional)')}
               error={errors.complaintReference}
-              defaultValue={complaintReference}
             />
             <FormField
               control={control}
@@ -151,7 +167,6 @@ export function NewCaseFormRHF() {
               label={bilingual('तक्रार प्राप्त तारीख (YYYY-MM-DD, ऐच्छिक)', 'Complaint received date (optional)')}
               placeholder="YYYY-MM-DD"
               error={errors.complaintReceivedAt}
-              defaultValue={complaintReceivedAt}
             />
           </>
         )}
@@ -160,9 +175,8 @@ export function NewCaseFormRHF() {
           control={control}
           name="ownerName"
           label={bilingual('मालक / धारकाचे नाव *', 'Owner / holder name *')}
-          placeholder="नाव / Name"
+          placeholder={bilingual('नाव', 'Name')}
           error={errors.ownerName}
-          rules={{ required: true }}
         />
 
         <FormField
@@ -178,11 +192,14 @@ export function NewCaseFormRHF() {
           <VillagePicker
             value={watch('village')}
             onSelect={(village) => {
-              setSelectedVillage(village);
-              setValue('village', village.nameEn);
-              setValue('taluka', village.talukaEn);
+              setTalukaMr(village.talukaMr);
+              setValue('village', village.nameEn, { shouldValidate: true });
+              setValue('taluka', village.talukaEn, { shouldValidate: true });
             }}
           />
+          {errors.village && (
+            <T style={{ color: colors.red, fontSize: 13, marginTop: 4 }}>{errors.village.message}</T>
+          )}
         </View>
 
         <FormField
@@ -197,35 +214,41 @@ export function NewCaseFormRHF() {
           control={control}
           name="taluka"
           label={bilingual('तालुका', 'Taluka')}
+          placeholder={language === 'mr' ? talukaMr : ''}
           error={errors.taluka}
           editable={false}
         />
 
         <FormField
           control={control}
+          name="district"
+          label={bilingual('जिल्हा (ऐच्छिक)', 'District (optional)')}
+          error={errors.district}
+        />
+
+        <FormField
+          control={control}
           name="gatNo"
           label={bilingual('गट / सर्वे / CTS क्रमांक *', 'Gat / Survey / CTS number *')}
-          placeholder="गट क्रमांक / Gat no"
+          placeholder={bilingual('गट क्रमांक', 'Gat no')}
           error={errors.gatNo}
-          rules={{ required: true }}
         />
 
         <FormField
           control={control}
           name="address"
           label={bilingual('पत्ता / जवळची खूण', 'Address / landmark')}
-          placeholder="पत्ता / Address"
+          placeholder={bilingual('पत्ता', 'Address')}
           multiline
           error={errors.address}
         />
 
-        <FormErrorMessage message={createCaseMutation.error?.message} />
+        <FormErrorMessage message={submitError} />
 
         <FormSubmitButton
           label={bilingual('पुढे जा', 'Next')}
           onPress={handleSubmit(onSubmit)}
-          isLoading={createCaseMutation.isPending}
-          error={createCaseMutation.error?.message}
+          isLoading={submitting}
         />
       </Card>
     </Screen>

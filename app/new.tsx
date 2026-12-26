@@ -453,7 +453,7 @@ export default function NewCase() {
           <H>{createdCase?.pendingFirstNotice
             ? bilingual('पाहणी जतन झाली · पहिली नोटीस बाकी', 'Inspection saved · First Notice pending')
             : bilingual('पाहणी नोंद जतन झाली', 'Inspection saved')}</H>
-          <T>{bilingual('प्रकरण क्रमांक', 'Case ID')}: {createdCaseId}</T>
+          <T>{bilingual('प्रकरण क्रमांक', 'Case ID')}: {createdCase?.uniqueId ?? createdCaseId}</T>
           {busy && <T>{language === 'mr' ? `PDF जतन होत आहे (${uploadProgress ?? 0}/${pdfs.filter(Boolean).length})...` : `Saving PDFs (${uploadProgress ?? 0}/${pdfs.filter(Boolean).length})...`}</T>}
           {!!photoError && <>
             <T>{bilingual('स्थळ छायाचित्रे अपलोड झाली नाहीत.', 'Site photos were not saved to the case.')}</T>

@@ -2,12 +2,10 @@ import React from 'react';
 import { View, ActivityIndicator, Pressable, Text, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useCasesWithSync } from './hooks/useCasesWithSync';
-import { Case } from './types';
+import { BackendCase } from './apiClient';
 import { colors } from './theme';
-import { bilingual, Card, H, T } from './ui';
-import { getStats, operationalCases, stageOf } from './rules';
+import { bilingual, Card, T } from './ui';
 import { useLanguageStore } from './i18n';
-import { useNow } from './store';
 
 interface CasesListProps {
   onCaseSelect?: (caseId: string) => void;
@@ -25,15 +23,14 @@ export function CasesList({
   maxItems,
 }: CasesListProps) {
   const router = useRouter();
-  const language = useLanguageStore((s) => s.language);
-  const now = useNow();
-  
+  useLanguageStore((s) => s.language);
+
   // TanStack Query hook with automatic sync
   const { data: cases = [], isLoading, error, isFetching, refetch } = useCasesWithSync();
 
   const filteredCases = cases.filter((caseRecord) => {
-    if (filter === 'active') return caseRecord.status === 'open';
-    if (filter === 'closed') return caseRecord.status === 'closed';
+    if (filter === 'active') return caseRecord.status === 'OPEN';
+    if (filter === 'closed') return caseRecord.status === 'CLOSED';
     return true;
   });
 
@@ -96,7 +93,7 @@ export function CasesList({
         <View style={styles.syncingIndicator}>
           <ActivityIndicator size="small" color={colors.navy} />
           <T style={{ fontSize: 12, color: colors.muted, marginLeft: 6 }}>
-            {bilingual('समक्रमित हो रहे आहे...', 'Syncing...')}
+            {bilingual('समक्रमण सुरू आहे...', 'Syncing...')}
           </T>
         </View>
       )}
@@ -107,8 +104,6 @@ export function CasesList({
           key={caseRecord.id}
           caseRecord={caseRecord}
           onPress={() => handleCasePress(caseRecord.id)}
-          language={language}
-          now={now}
         />
       ))}
 
@@ -131,10 +126,8 @@ export function CasesList({
 }
 
 interface CaseListItemProps {
-  caseRecord: Case;
+  caseRecord: BackendCase;
   onPress: () => void;
-  language: 'mr' | 'en';
-  now: number;
 }
 
 /**
@@ -143,37 +136,31 @@ interface CaseListItemProps {
 function CaseListItem({
   caseRecord,
   onPress,
-  language,
-  now,
 }: CaseListItemProps) {
-  const stage = stageOf(caseRecord, now);
-  const stageColor = stage === 'active'
-    ? colors.navy
-    : stage === 'expired'
-    ? colors.red
-    : colors.green;
+  const statusColor = caseRecord.status === 'OPEN' ? colors.navy : colors.green;
 
   return (
-    <Pressable onPress={onPress} style={[styles.caseItem, { borderLeftColor: stageColor }]}>
+    <Pressable onPress={onPress} style={[styles.caseItem, { borderLeftColor: statusColor }]}>
       <View style={styles.caseItemHeader}>
         <T bold style={{ flex: 1 }}>
-          {caseRecord.ownerName}
+          {caseRecord.title}
         </T>
-        <T style={{ color: stageColor, fontWeight: '600', fontSize: 12 }}>
-          {stage.toUpperCase()}
+        <T style={{ color: statusColor, fontWeight: '600', fontSize: 12 }}>
+          {caseRecord.status}
         </T>
       </View>
 
       <T muted style={{ fontSize: 13, marginVertical: 4 }}>
-        {caseRecord.village} · {caseRecord.gatNo}
+        {caseRecord.village.name}
+        {caseRecord.surveyNumber ? ` · ${caseRecord.surveyNumber}` : ''}
       </T>
 
       <View style={styles.caseItemFooter}>
         <T style={{ fontSize: 12, color: colors.muted }}>
-          {bilingual('नोटीस', 'Notices')}: {caseRecord.notices.length}
+          {caseRecord.referenceNumber ?? caseRecord.id}
         </T>
         <T style={{ fontSize: 12, color: colors.muted }}>
-          {bilingual('स्थिती', 'Status')}: {caseRecord.status}
+          {bilingual('नोंदवले', 'By')}: {caseRecord.createdBy.name}
         </T>
       </View>
     </Pressable>

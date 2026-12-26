@@ -11,6 +11,7 @@
     "backend",
     "node_modules",
     ".expo",
-    "dist"
+    "dist",
+    "src/__tests__"
   ]
 }

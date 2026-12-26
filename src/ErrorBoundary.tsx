@@ -2,6 +2,7 @@ import React, { ReactNode, useState } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { colors } from './theme';
 import { bilingual, Card, H, T } from './ui';
+import { useLanguageStore } from './i18n';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -102,6 +103,7 @@ export function ErrorDisplay({
   onDismiss: () => void;
   onRetry?: () => void;
 }) {
+  useLanguageStore((s) => s.language);
   if (!error) return null;
 
   return (

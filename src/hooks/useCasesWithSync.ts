@@ -1,47 +1,51 @@
 import { useEffect } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Case } from '../types';
-import { backendConfigured } from '../backend';
+import { AppState, Platform } from 'react-native';
+import { useQueryClient } from '@tanstack/react-query';
+import { BackendCase } from '../apiClient';
+import { postgresApiConfigured } from '../apiClient';
 import { useCasesQuery } from './useCases';
 
 /**
- * Hook that combines TanStack Query with automatic background sync
+ * Hook that combines TanStack Query with automatic background sync.
  * Handles:
  * - Initial fetch from backend
  * - Periodic background refresh
- * - Refetch on window focus (web) or app resume (mobile)
+ * - Refetch on window focus / online (web) or app resume (mobile)
  * - Automatic retry on connection restore
  */
 export function useCasesWithSync() {
   const queryClient = useQueryClient();
   const casesQuery = useCasesQuery();
 
-  // Set up automatic refetch when connection is restored
+  // Set up automatic refetch when connection is restored (web) or app returns to foreground (native)
   useEffect(() => {
-    const handleOnline = () => {
-      console.log('Connection restored, syncing cases...');
-      queryClient.invalidateQueries({ queryKey: ['cases'] });
-    };
+    if (!postgresApiConfigured) return;
 
-    const handleOffline = () => {
-      console.log('Connection lost, using cached cases...');
-    };
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      const handleOnline = () => {
+        queryClient.invalidateQueries({ queryKey: ['cases'] });
+      };
+      window.addEventListener('online', handleOnline);
+      return () => {
+        window.removeEventListener('online', handleOnline);
+      };
+    }
 
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
-
+    const subscription = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        queryClient.invalidateQueries({ queryKey: ['cases'] });
+      }
+    });
     return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
+      subscription.remove();
     };
   }, [queryClient]);
 
   // Set up periodic sync (every 5 minutes when in foreground)
   useEffect(() => {
-    if (!backendConfigured) return;
+    if (!postgresApiConfigured) return;
 
     const syncInterval = setInterval(() => {
-      console.log('Background sync: checking for case updates...');
       queryClient.invalidateQueries({ queryKey: ['cases'] });
     }, 5 * 60 * 1000); // 5 minutes
 
@@ -55,9 +59,9 @@ export function useCasesWithSync() {
  * Hook to get cached cases without refetching
  * Useful when you need data but don't want network requests
  */
-export function useCasesCached() {
+export function useCasesCached(): BackendCase[] {
   const queryClient = useQueryClient();
-  const cached = queryClient.getQueryData<Case[]>(['cases']);
+  const cached = queryClient.getQueryData<BackendCase[]>(['cases']);
   return cached || [];
 }
 

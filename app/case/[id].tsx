@@ -163,7 +163,7 @@ export default function CaseScreen() {
           ? <Pill label={bilingual('पहिली नोटीस तयार करणे बाकी', 'First Notice soft copy pending')} color={colors.amber} />
           : <T>{bilingual('नोटीस जारी केलेली नाही.', 'No notice has been issued.')}</T>}
       </Card>
-      {!writable && <Card><T>{bilingual('पर्यवेक्षक दृश्य — ही नोंद फक्त पाहता येते.', 'Supervisor view — this record is read-only.')}</T></Card>}
+      {!writable && <Card><T>{bilingual('केवळ वाचन दृश्य — या खात्यातून प्रकरण संपादित करता येत नाही.', 'Read-only view — this account cannot edit case records.')}</T></Card>}
 
       {writable && c.pendingFirstNotice && (
         <Card>

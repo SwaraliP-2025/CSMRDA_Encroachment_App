@@ -99,10 +99,10 @@ export function SiteVisitRecorderGuide({
             <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: colors.blue, alignItems: 'center', justifyContent: 'center' }}>
               <T bold style={{ color: '#fff', fontSize: 12 }}>✓</T>
             </View>
-            <T style={{ flex: 1 }}>{checkedDocuments}/{totalDocuments} {bilingual('कागदपत्रे तपासली', 'documents checked')}</T>
+            <T style={{ flex: 1 }}>{checkedDocuments ?? 0}/{totalDocuments ?? 12} {bilingual('कागदपत्रे तपासली', 'documents checked')}</T>
           </View>
 
-          {photosCount > 0 && (
+          {(photosCount ?? 0) > 0 && (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: colors.blue, alignItems: 'center', justifyContent: 'center' }}>
                 <T bold style={{ color: '#fff', fontSize: 12 }}>📸</T>

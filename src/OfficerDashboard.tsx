@@ -5,7 +5,8 @@ import { colors } from './theme';
 import { Case } from './types';
 import { useRouter } from 'expo-router';
 import { useLanguageStore, t } from './i18n';
-import { canWrite } from './auth';
+import { useNow } from './store';
+import { currentNotice, isExpired, operationalCases } from './rules';
 
 interface OfficerDashboardHeaderProps {
   writable: boolean;
@@ -20,9 +21,9 @@ export function OfficerDashboardHeader({ writable, role, email, language }: Offi
   return (
     <Card style={{ gap: 12 }}>
       <View style={{ gap: 6 }}>
-        <H>{bilingual('क्षेत्रीय अधिकारी खात्यखुणा', 'Field Officer Operations')}</H>
+        <H>{bilingual('क्षेत्रीय अधिकारी कार्यपटल', 'Field Officer Operations')}</H>
         <T muted>{bilingual(
-          'आपले मुख्य कर्तव्य: स्थळ पाहणी नोंदवा, कागदपत्रे तपासा आणि अनुपालन अनुवर्तन करा.',
+          'आपले मुख्य कर्तव्य: स्थळ पाहणी नोंदवा, कागदपत्रे तपासा आणि अनुपालनाचा पाठपुरावा करा.',
           'Your main tasks: Record site inspections, check documents, and track compliance deadlines.',
         )}</T>
       </View>
@@ -98,8 +99,8 @@ export function OfficerQuickActions() {
           onPress={() => router.push('/(tabs)/cases')}
         >
           <View style={{ flex: 1 }}>
-            <T bold>{bilingual('प्रकरण व्यवस्थापना', 'Case Management')}</T>
-            <T muted style={{ fontSize: 12 }}>{bilingual('प्रकरणांचे अंतिम अद्यतन पहा', 'View case details and updates')}</T>
+            <T bold>{bilingual('प्रकरण व्यवस्थापन', 'Case Management')}</T>
+            <T muted style={{ fontSize: 12 }}>{bilingual('प्रकरणांचे अद्ययावत तपशील पहा', 'View case details and updates')}</T>
           </View>
         </Pressable>
 
@@ -128,14 +129,17 @@ export function OfficerQuickActions() {
  * Officer workflow status card showing pending actions
  */
 export function OfficerPendingActions({ cases }: { cases: Case[] }) {
-  const language = useLanguageStore((s) => s.language);
+  useLanguageStore((s) => s.language);
+  const now = useNow();
+  const activeCases = operationalCases(cases);
 
-  // Count pending actions
-  const pendingFirstNotice = cases.filter((c) => c.pendingFirstNotice).length;
-  const pendingKhulasa = cases.filter((c) => c.status === 'open' && c.notices[0] && !c.khulasa).length;
-  const pendingReview = cases.filter(
-    (c) => c.status === 'open' && c.notices.length > 0 && !c.noticeReviews?.[c.notices.length as 1 | 2 | 3]
-  ).length;
+  // Count pending actions accurately
+  const pendingFirstNotice = activeCases.filter((c) => c.pendingFirstNotice).length;
+  const pendingKhulasa = activeCases.filter((c) => c.status === 'open' && currentNotice(c)?.no === 1 && !c.khulasa).length;
+  const pendingReview = activeCases.filter((c) => {
+    const notice = currentNotice(c);
+    return !!notice && isExpired(c, now) && !c.noticeReviews?.[notice.no];
+  }).length;
 
   if (pendingFirstNotice === 0 && pendingKhulasa === 0 && pendingReview === 0) {
     return null;
@@ -152,7 +156,7 @@ export function OfficerPendingActions({ cases }: { cases: Case[] }) {
           <T>{bilingual(`${pendingKhulasa} प्रकरणांचा खुलासा प्रलंबित`, `${pendingKhulasa} case(s) awaiting khulasa`)}</T>
         )}
         {pendingReview > 0 && (
-          <T>{bilingual(`${pendingReview} प्रकरणांची मुदत संपली - तपास आवश्यक`, `${pendingReview} case(s) expired - review needed`)}</T>
+          <T>{bilingual(`${pendingReview} प्रकरणांची मुदत संपली - तपासणी आवश्यक`, `${pendingReview} case(s) expired - review needed`)}</T>
         )}
       </View>
     </Card>

@@ -94,96 +94,101 @@ export default function Dashboard() {
   }));
   const expiredAlertCount = dashStats.alerts;
   return (
-    <>
+    <Screen>
+      {role === 'officer' && (
+        <>
+          <OfficerDashboardHeader writable={writable} role={role} email={email} language={language} />
+          <OfficerPendingActions cases={cases} />
+          <OfficerQuickActions />
+        </>
+      )}
+
+      <Card style={{ gap: 12 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Icon name="dashboard" color={colors.navy} size={22} />
+            <H>{t('dashboard.title', language)}</H>
+          </View>
+          <T muted>{bilingual(
+            '1. स्थळ पाहणी नोंदवा  2. कागदपत्रे तपासा  3. अनुपालन व मुदतीसाठी सूचना पहा.',
+            '1. Record a site visit  2. Check the documents  3. Review Alerts for compliance and deadlines.',
+          )}</T>
+          <LanguageToggle />
+        </View>
+        {role && <T muted>{roleLabel(role)}{email ? ` · ${email}` : ''}</T>}
+        {role !== 'officer' && backendConfigured && <T muted>{t('dashboard.reviewOnly', language)}</T>}
+        {role === 'officer' && backendConfigured && <T muted>{t('dashboard.fieldOnly', language)}</T>}
+        {localDemoMode && <View style={{ gap: 4, padding: 10, borderRadius: 6, backgroundColor: '#F3F5F7', borderWidth: 1, borderColor: colors.line }}>
+          <T bold style={{ color: colors.navy }}>{bilingual('स्थानिक डेमो मोड', 'LOCAL DEMO MODE')}</T>
+          <T muted style={{ fontSize: 14 }}>{bilingual(
+            'डेमो नोंदी फक्त या उपकरणावर राहतील; सर्व्हरशी समक्रमित किंवा अॅपद्वारे स्वतंत्रपणे एन्क्रिप्ट केल्या जाणार नाहीत.',
+            'Demo records stay on this device; they are not synced or separately encrypted by the app.',
+          )}</T>
+        </View>}
+        {writable && <Btn label={bilingual('स्थळ पाहणी नोंदवा', 'Record site inspection')} onPress={() => router.push('/new')} />}
+        <Btn label={bilingual('GIS नकाशा उघडा', 'Open GIS portal')} kind="ghost" onPress={() => router.push('/gis')} />
+        {role === 'admin' && <Btn label={bilingual('वापरकर्ता भूमिका व्यवस्थापित करा', 'Manage staff roles')} kind="ghost" onPress={() => router.push('/users')} />}
+        {backendConfigured && role && <Btn label={t('legacy.title', language)} kind="ghost" onPress={() => router.push('/legacy')} />}
+        {backendConfigured && role === 'admin' && <Btn label={t('legacy.import', language)} kind="ghost" onPress={() => router.push('/legacy-import')} />}
+        {(backendConfigured || localDemoMode) && role && <Btn label={bilingual('साइन आउट', 'Sign out')} kind="ghost" onPress={() => {
+          const confirmSignOut = () => {
+            void signOut().then(
+              () => {
+                if (localDemoMode) router.replace('/login');
+              },
+              (error) => Alert.alert(bilingual('साइन आउट झाले नाही', 'Sign-out failed'), error instanceof Error ? error.message : String(error)),
+            );
+          };
+          if (syncError) {
+            Alert.alert(
+              bilingual('समक्रमित न झालेल्या बदलांसह साइन आउट?', 'Sign out with unsynced changes?'),
+              bilingual('स्थानिक बदल सामायिक सर्व्हरवर जतन झालेले नाहीत.', 'Some local changes are not saved to the shared server.'),
+              [
+                { text: bilingual('रद्द करा', 'Cancel'), style: 'cancel' },
+                { text: bilingual('तरीही साइन आउट', 'Sign out anyway'), style: 'destructive', onPress: confirmSignOut },
+              ],
+            );
+            return;
+          }
+          confirmSignOut();
+        }} />}
+      </Card>
+
+      {backendConfigured && legacyBackupCount > 0 && <Card>
+        <T muted>{bilingual(
+          `${legacyBackupCount} जुन्या उपकरणीय नोंदी या उपकरणाच्या बॅकअपमध्ये ठेवल्या आहेत; त्या सामायिक प्रकरणांमध्ये आपोआप पाठवल्या नाहीत.`,
+          `${legacyBackupCount} legacy device record(s) were backed up locally and were not uploaded automatically.`,
+        )}</T>
+      </Card>}
+      {!!syncError && <Card style={{ backgroundColor: '#FDECEA', borderColor: colors.red }}>
+        <T bold style={{ color: colors.red }}>{bilingual('सर्व्हरशी समक्रमण झाले नाही', 'Server sync failed')}</T>
+        <T>{syncError}</T>
+        <Btn label={bilingual('पुन्हा प्रयत्न करा', 'Retry sync')} onPress={() => void retrySync()} />
+      </Card>}
+      {!!notificationError && <Card style={{ backgroundColor: '#F3F5F7' }}>
+        <T bold style={{ color: colors.navy }}>{bilingual('सर्व्हर अलर्टसाठी उपकरण नोंदणी आवश्यक', 'Device registration required for server alerts')}</T>
+        <T>{notificationError}</T>
+        <Btn label={bilingual('पुन्हा नोंदणी करा', 'Retry device registration')} kind="ghost" onPress={() => {
+          void registerPushToken().then(
+            () => useStore.getState().setNotificationError(null),
+            (error: unknown) => useStore.getState().setNotificationError(error instanceof Error ? error.message : String(error)),
+          );
+        }} />
+      </Card>}
+      {remoteLoading && <Card><T>{bilingual('सामायिक प्रकरणे लोड होत आहेत...', 'Loading shared cases...')}</T></Card>}
+      {expiredAlertCount > 0 && hasPermission(role, 'canViewAlerts') && (
+        <Card style={{ backgroundColor: '#FDECEA', borderColor: colors.red }}>
+          <T bold style={{ color: colors.red }}>{language === 'mr'
+            ? `${expiredAlertCount} नोटिसांची मुदत संपली`
+            : `${expiredAlertCount} notice(s) expired and need action`}</T>
+          <Btn label={bilingual('सूचना पहा', 'View alerts')} onPress={() => router.push('/alerts')} />
+        </Card>
+      )}
+
       {dashboardView === 'supervisor' ? (
         <SupervisionDashboard cases={cases} now={now} role={role} />
       ) : (
-        <Screen>
-          {role === 'officer' && (
-            <>
-              <OfficerDashboardHeader writable={writable} role={role} email={email} language={language} />
-              <OfficerPendingActions cases={cases} />
-              <OfficerQuickActions />
-            </>
-          )}
-
-          <Card style={{ gap: 12 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Icon name="dashboard" color={colors.navy} size={22} />
-                <H>{t('dashboard.title', language)}</H>
-              </View>
-              <T muted>{bilingual(
-                '1. स्थळ पाहणी नोंदवा  2. कागदपत्रे तपासा  3. अनुपालन व मुदतीसाठी सूचना पहा.',
-                '1. Record a site visit  2. Check the documents  3. Review Alerts for compliance and deadlines.',
-              )}</T>
-              <LanguageToggle />
-            </View>
-            {role && <T muted>{roleLabel(role)}{email ? ` · ${email}` : ''}</T>}
-            {role !== 'officer' && backendConfigured && <T muted>{t('dashboard.reviewOnly', language)}</T>}
-            {role === 'officer' && backendConfigured && <T muted>{t('dashboard.fieldOnly', language)}</T>}
-            {localDemoMode && <View style={{ gap: 4, padding: 10, borderRadius: 6, backgroundColor: '#F3F5F7', borderWidth: 1, borderColor: colors.line }}>
-              <T bold style={{ color: colors.navy }}>{bilingual('स्थानिक डेमो मोड', 'LOCAL DEMO MODE')}</T>
-              <T muted style={{ fontSize: 14 }}>{bilingual(
-                'डेमो नोंदी फक्त या उपकरणावर राहतील; सर्व्हरशी समक्रमित किंवा अॅपद्वारे स्वतंत्रपणे एन्क्रिप्ट केल्या जाणार नाहीत.',
-                'Demo records stay on this device; they are not synced or separately encrypted by the app.',
-              )}</T>
-            </View>}
-            {writable && <Btn label={bilingual('स्थळ पाहणी नोंदवा', 'Record site inspection')} onPress={() => router.push('/new')} />}
-            <Btn label={bilingual('GIS नकाशा उघडा', 'Open GIS portal')} kind="ghost" onPress={() => router.push('/gis')} />
-            {role === 'admin' && <Btn label={bilingual('वापरकर्ता भूमिका व्यवस्थापित करा', 'Manage staff roles')} kind="ghost" onPress={() => router.push('/users')} />}
-            {backendConfigured && role && <Btn label={t('legacy.title', language)} kind="ghost" onPress={() => router.push('/legacy')} />}
-            {backendConfigured && role === 'admin' && <Btn label={t('legacy.import', language)} kind="ghost" onPress={() => router.push('/legacy-import')} />}
-            {backendConfigured && <Btn label={bilingual('साइन आउट', 'Sign out')} kind="ghost" onPress={() => {
-              const confirmSignOut = () => {
-                void signOut().catch((error) => Alert.alert(bilingual('साइन आउट झाले नाही', 'Sign-out failed'), error instanceof Error ? error.message : String(error)));
-              };
-              if (syncError) {
-                Alert.alert(
-                  bilingual('समक्रमित न झालेल्या बदलांसह साइन आउट?', 'Sign out with unsynced changes?'),
-                  bilingual('स्थानिक बदल सामायिक सर्व्हरवर जतन झालेले नाहीत.', 'Some local changes are not saved to the shared server.'),
-                  [
-                    { text: bilingual('रद्द करा', 'Cancel'), style: 'cancel' },
-                    { text: bilingual('तरीही साइन आउट', 'Sign out anyway'), style: 'destructive', onPress: confirmSignOut },
-                  ],
-                );
-                return;
-              }
-              confirmSignOut();
-            }} />}
-          </Card>
-
-          {backendConfigured && legacyBackupCount > 0 && <Card>
-            <T muted>{bilingual(
-              `${legacyBackupCount} जुन्या उपकरणीय नोंदी या उपकरणाच्या बॅकअपमध्ये ठेवल्या आहेत; त्या सामायिक प्रकरणांमध्ये आपोआप पाठवल्या नाहीत.`,
-              `${legacyBackupCount} legacy device record(s) were backed up locally and were not uploaded automatically.`,
-            )}</T>
-          </Card>}
-          {!!syncError && <Card style={{ backgroundColor: '#FDECEA', borderColor: colors.red }}>
-            <T bold style={{ color: colors.red }}>{bilingual('सर्व्हरशी समक्रमण झाले नाही', 'Server sync failed')}</T>
-            <T>{syncError}</T>
-            <Btn label={bilingual('पुन्हा प्रयत्न करा', 'Retry sync')} onPress={() => void retrySync()} />
-          </Card>}
-          {!!notificationError && <Card style={{ backgroundColor: '#F3F5F7' }}>
-            <T bold style={{ color: colors.navy }}>{bilingual('सर्व्हर अलर्टसाठी उपकरण नोंदणी आवश्यक', 'Device registration required for server alerts')}</T>
-            <T>{notificationError}</T>
-            <Btn label={bilingual('पुन्हा नोंदणी करा', 'Retry device registration')} kind="ghost" onPress={() => {
-              void registerPushToken().then(
-                () => useStore.getState().setNotificationError(null),
-                (error: unknown) => useStore.getState().setNotificationError(error instanceof Error ? error.message : String(error)),
-              );
-            }} />
-          </Card>}
-          {remoteLoading && <Card><T>{bilingual('सामायिक प्रकरणे लोड होत आहेत...', 'Loading shared cases...')}</T></Card>}
-          {expiredAlertCount > 0 && (
-            <Card style={{ backgroundColor: '#FDECEA', borderColor: colors.red }}>
-              <T bold style={{ color: colors.red }}>{language === 'mr'
-                ? `${expiredAlertCount} नोटिसांची मुदत संपली`
-                : `${expiredAlertCount} notice(s) expired and need action`}</T>
-              <Btn label={bilingual('सूचना पहा', 'View alerts')} onPress={() => router.push('/alerts')} />
-            </Card>
-          )}
-
+        <>
           <H>{language === 'mr' ? 'मुख्य आकडेवारी' : 'Key statistics'}</H>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             <Tile n={dashStats.properties} label={t('dashboard.properties', language)} />
@@ -217,8 +222,8 @@ export default function Dashboard() {
               ? <HorizontalBars data={villageData} />
               : <T muted>{t('dashboard.noVillageData', language)}</T>}
           </Card>
-        </Screen>
+        </>
       )}
-    </>
+    </Screen>
   );
 }

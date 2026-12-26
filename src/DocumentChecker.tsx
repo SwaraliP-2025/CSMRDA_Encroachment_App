@@ -77,7 +77,7 @@ function DocumentCheckItem({
         <T bold style={{ marginBottom: 4 }}>
           {item.index + 1}. {label}
         </T>
-        {!item.status && <T muted style={{ fontSize: 12 }}>{bilingual('स्थिति निर्धारित करें', 'Mark document status')}</T>}
+        {!item.status && <T muted style={{ fontSize: 12 }}>{bilingual('कागदपत्राची स्थिती निवडा', 'Mark document status')}</T>}
       </View>
 
       <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
@@ -102,10 +102,10 @@ function DocumentCheckItem({
               }}
             >
               {status === 'presented'
-                ? bilingual('सादर', 'Present')
+                ? bilingual('उपलब्ध', 'Present')
                 : status === 'not_presented'
-                  ? bilingual('अनुपस्थित', 'Missing')
-                  : bilingual('N/A', 'N/A')}
+                  ? bilingual('उपलब्ध नाही', 'Missing')
+                  : bilingual('लागू नाही', 'N/A')}
             </T>
           </Pressable>
         ))}
@@ -169,19 +169,19 @@ export function DocumentChecker({ documents, onDocumentStatusChange }: DocumentC
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <View style={{ flex: 1, alignItems: 'center', paddingVertical: 8, backgroundColor: colors.bg, borderRadius: 6 }}>
               <T bold style={{ color: colors.blue, fontSize: 18 }}>{presented}</T>
-              <T muted style={{ fontSize: 11 }}>{bilingual('सादर', 'Presented')}</T>
+              <T muted style={{ fontSize: 11 }}>{bilingual('उपलब्ध', 'Presented')}</T>
             </View>
             <View style={{ flex: 1, alignItems: 'center', paddingVertical: 8, backgroundColor: colors.bg, borderRadius: 6 }}>
               <T bold style={{ color: colors.red, fontSize: 18 }}>{notPresented}</T>
-              <T muted style={{ fontSize: 11 }}>{bilingual('अनुपस्थित', 'Missing')}</T>
+              <T muted style={{ fontSize: 11 }}>{bilingual('उपलब्ध नाही', 'Missing')}</T>
             </View>
             <View style={{ flex: 1, alignItems: 'center', paddingVertical: 8, backgroundColor: colors.bg, borderRadius: 6 }}>
               <T bold style={{ color: colors.muted, fontSize: 18 }}>{notApplicable}</T>
-              <T muted style={{ fontSize: 11 }}>{bilingual('लागू नहीं', 'Not applicable')}</T>
+              <T muted style={{ fontSize: 11 }}>{bilingual('लागू नाही', 'Not applicable')}</T>
             </View>
             <View style={{ flex: 1, alignItems: 'center', paddingVertical: 8, backgroundColor: colors.bg, borderRadius: 6 }}>
               <T bold style={{ color: colors.amber, fontSize: 18 }}>{unchecked}</T>
-              <T muted style={{ fontSize: 11 }}>{bilingual('लंबित', 'Pending')}</T>
+              <T muted style={{ fontSize: 11 }}>{bilingual('प्रलंबित', 'Pending')}</T>
             </View>
           </View>
         </View>
@@ -190,11 +190,11 @@ export function DocumentChecker({ documents, onDocumentStatusChange }: DocumentC
         {notPresented > 0 && (
           <View style={{ gap: 6, padding: 10, backgroundColor: '#FEF3C7', borderRadius: 6 }}>
             <T bold style={{ color: colors.navy, fontSize: 13 }}>
-              {bilingual('⚠️ कुछ कागदपत्र अनुपस्थित हैं', '⚠️ Some documents are missing')}
+              {bilingual('⚠️ काही कागदपत्रे उपलब्ध नाहीत', '⚠️ Some documents are missing')}
             </T>
             <T muted style={{ fontSize: 12 }}>
               {bilingual(
-                'अनुपस्थित कागदपत्र के लिए नोटिस 1 जारी किया जाएगा।',
+                'उपलब्ध नसलेल्या कागदपत्रांसाठी नोटीस 1 जारी केली जाईल.',
                 'Notice 1 will be issued for missing documents.',
               )}
             </T>
@@ -224,18 +224,19 @@ export function DocumentChecker({ documents, onDocumentStatusChange }: DocumentC
  */
 export function DocumentRequirementsCard() {
   const language = useLanguageStore((s) => s.language);
+  const checklist = language === 'mr' ? DOC_CHECKLIST_MR : DOC_CHECKLIST;
 
   return (
     <Card style={{ gap: 10 }}>
-      <H>{bilingual('आवश्यक कागदपत्र', 'Required Documents')}</H>
+      <H>{bilingual('आवश्यक कागदपत्रे', 'Required Documents')}</H>
       <T muted style={{ fontSize: 12 }}>
         {bilingual(
-          'निम्नलिखित 12 कागदपत्रों की जांच की जानी चाहिए। यदि कोई अनुपस्थित है, तो नोटिस 1 जारी किया जाएगा।',
+          'खालील 12 कागदपत्रांची तपासणी आवश्यक आहे. कोणतेही लागू कागदपत्र उपलब्ध नसल्यास नोटीस 1 जारी केली जाईल.',
           'The following 12 documents must be checked. If any are missing, Notice 1 will be issued.',
         )}
       </T>
       <View style={{ gap: 6, marginTop: 8 }}>
-        {DOC_CHECKLIST.map((doc, idx) => (
+        {checklist.map((doc, idx) => (
           <View key={idx} style={{ flexDirection: 'row', gap: 8 }}>
             <T style={{ color: colors.muted }}>•</T>
             <T muted style={{ flex: 1, fontSize: 12 }}>{doc}</T>
@@ -278,20 +279,20 @@ export function DocumentVerificationSummary({
 
       <View style={{ gap: 8 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <T muted>{bilingual('कुल जांचे गए', 'Total checked')}:</T>
+          <T muted>{bilingual('एकूण तपासलेली', 'Total checked')}:</T>
           <T bold>{totalChecked}/{DOC_CHECKLIST.length}</T>
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <T muted>{bilingual('सादर किए गए', 'Presented')}:</T>
+          <T muted>{bilingual('उपलब्ध', 'Presented')}:</T>
           <T bold style={{ color: colors.blue }}>{presented}</T>
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <T muted>{bilingual('अनुपस्थित', 'Missing')}:</T>
+          <T muted>{bilingual('उपलब्ध नाही', 'Missing')}:</T>
           <T bold style={{ color: colors.red }}>{notPresented}</T>
         </View>
         {notApplicable > 0 && (
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <T muted>{bilingual('लागू नहीं', 'Not applicable')}:</T>
+            <T muted>{bilingual('लागू नाही', 'Not applicable')}:</T>
             <T bold style={{ color: colors.muted }}>{notApplicable}</T>
           </View>
         )}
@@ -300,13 +301,13 @@ export function DocumentVerificationSummary({
       {notPresented === 0 ? (
         <View style={{ padding: 8, backgroundColor: '#D1FAE5', borderRadius: 6 }}>
           <T style={{ color: colors.blue, fontSize: 12 }}>
-            ✓ {bilingual('सभी आवश्यक कागदपत्र सादर किए गए', 'All required documents presented')}
+            ✓ {bilingual('सर्व आवश्यक कागदपत्रे उपलब्ध आहेत', 'All required documents presented')}
           </T>
         </View>
       ) : (
         <View style={{ padding: 8, backgroundColor: '#FEF3C7', borderRadius: 6 }}>
           <T style={{ color: colors.navy, fontSize: 12 }}>
-            ⚠️ {bilingual(`${notPresented} कागदपत्र अनुपस्थित`, `${notPresented} document(s) missing`)}
+            ⚠️ {bilingual(`${notPresented} कागदपत्र(े) उपलब्ध नाहीत`, `${notPresented} document(s) missing`)}
           </T>
         </View>
       )}

@@ -2,10 +2,11 @@ import React, { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { backendConfigured } from './backend';
-import { canWrite, useAuthStore } from './auth';
+import { canWrite, hasPermission, useAuthStore } from './auth';
 import { bilingual, H, T } from './ui';
 import { colors } from './theme';
 import { Icon, IconName } from './icons';
+import { useLanguageStore } from './i18n';
 
 interface MenuEntry {
   label: string;
@@ -14,14 +15,21 @@ interface MenuEntry {
 }
 
 export function ControlPanelMenu() {
+  useLanguageStore((s) => s.language);
   const [visible, setVisible] = useState(false);
   const router = useRouter();
   const role = useAuthStore((state) => state.role);
   const entries: MenuEntry[] = [
     { label: bilingual('डॅशबोर्ड', 'Dashboard'), href: '/(tabs)', icon: 'dashboard' },
-    { label: bilingual('सूचना', 'Alerts'), href: '/alerts', icon: 'alerts' },
-    { label: bilingual('प्रकरणे', 'Cases'), href: '/cases', icon: 'cases' },
-    { label: bilingual('अनुपालन', 'Compliance'), href: '/compliance', icon: 'compliance' },
+    ...(hasPermission(role, 'canViewAlerts')
+      ? [{ label: bilingual('सूचना', 'Alerts'), href: '/alerts' as Href, icon: 'alerts' as const }]
+      : []),
+    ...(hasPermission(role, 'canViewCases')
+      ? [
+          { label: bilingual('प्रकरणे', 'Cases'), href: '/cases' as Href, icon: 'cases' as const },
+          { label: bilingual('अनुपालन', 'Compliance'), href: '/compliance' as Href, icon: 'compliance' as const },
+        ]
+      : []),
     { label: bilingual('GIS नकाशा', 'GIS map'), href: '/gis', icon: 'property' },
     ...(canWrite(role)
       ? [{ label: bilingual('स्थळ पाहणी नोंदवा', 'Record site inspection'), href: '/new' as Href, icon: 'file' as const }]

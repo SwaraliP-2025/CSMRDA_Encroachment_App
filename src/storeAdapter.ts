@@ -70,8 +70,8 @@ export function updateCaseSync(id: string, updates: Partial<Case>) {
  * Create a case with automatic sync to both systems
  */
 export async function createCaseWithSync(
-  caseData: Parameters<typeof useStore.getState().createCase>[0],
-  inspection: Parameters<typeof useStore.getState().createCase>[1]
+  caseData: Parameters<ReturnType<typeof useStore.getState>['createCase']>[0],
+  inspection: Parameters<ReturnType<typeof useStore.getState>['createCase']>[1]
 ) {
   try {
     // Create via store (maintains backward compatibility)

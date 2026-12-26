@@ -48,7 +48,7 @@ export default function Alerts() {
       {/* Filtered Alerts List */}
       {filteredAlerts.length === 0 ? (
         <Card>
-          <T muted>{bilingual('इस फिल्टर के साथ कोई सूचना नहीं', 'No alerts match this filter')}</T>
+          <T muted>{bilingual('या फिल्टरसाठी कोणतीही सूचना आढळली नाही.', 'No alerts match this filter.')}</T>
         </Card>
       ) : (
         filteredAlerts.map((a) => {

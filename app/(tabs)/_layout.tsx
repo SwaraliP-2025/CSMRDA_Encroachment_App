@@ -47,9 +47,9 @@ export default function TabsLayout() {
       tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.line },
     }}>
       <Tabs.Screen name="index" options={{ title: t('nav.dashboard', language), tabBarLabel: t('nav.dashboard', language), tabBarIcon: ({ color, size }) => <Icon name="dashboard" color={String(color ?? colors.navy)} size={size} /> }} />
-      {canViewAlerts && <Tabs.Screen name="alerts" options={{ title: t('nav.alerts', language), tabBarLabel: t('nav.alerts', language), tabBarIcon: ({ color, size }) => <Icon name="alerts" color={String(color ?? colors.navy)} size={size} />, tabBarBadge: expired.length || undefined }} />}
-      {canViewCases && <Tabs.Screen name="cases" options={{ title: t('nav.cases', language), tabBarLabel: t('nav.cases', language), tabBarIcon: ({ color, size }) => <Icon name="cases" color={String(color ?? colors.navy)} size={size} /> }} />}
-      {canViewCases && <Tabs.Screen name="compliance" options={{ title: t('nav.compliance', language), tabBarLabel: t('nav.compliance', language), tabBarIcon: ({ color, size }) => <Icon name="compliance" color={String(color ?? colors.navy)} size={size} /> }} />}
+      <Tabs.Screen name="alerts" options={{ href: canViewAlerts ? undefined : null, title: t('nav.alerts', language), tabBarLabel: t('nav.alerts', language), tabBarIcon: ({ color, size }) => <Icon name="alerts" color={String(color ?? colors.navy)} size={size} />, tabBarBadge: canViewAlerts && expired.length ? expired.length : undefined }} />
+      <Tabs.Screen name="cases" options={{ href: canViewCases ? undefined : null, title: t('nav.cases', language), tabBarLabel: t('nav.cases', language), tabBarIcon: ({ color, size }) => <Icon name="cases" color={String(color ?? colors.navy)} size={size} /> }} />
+      <Tabs.Screen name="compliance" options={{ href: canViewCases ? undefined : null, title: t('nav.compliance', language), tabBarLabel: t('nav.compliance', language), tabBarIcon: ({ color, size }) => <Icon name="compliance" color={String(color ?? colors.navy)} size={size} /> }} />
     </Tabs>
   );
 }

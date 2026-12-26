@@ -1,187 +1,111 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Case } from '../types';
-import { backendConfigured } from '../backend';
+import {
+  BackendCase,
+  CreateBackendCaseInput,
+  UpdateBackendCaseInput,
+  postgresApiConfigured,
+  postgresCasesApi,
+} from '../apiClient';
 import { queryClient } from '../queryClient';
-import { parseApiError, getUserFriendlyErrorMessage } from '../errorHandling';
+import { parseApiError } from '../errorHandling';
 
 /**
- * API client for cases endpoint
- * Handles authentication and request/response formatting
+ * TanStack Query hooks for the Next.js + Prisma + PostgreSQL backend API.
+ * Uses `src/apiClient.ts` (configurable EXPO_PUBLIC_API_BASE_URL + Bearer token
+ * auth with rotating refresh tokens) instead of relative cookie fetches.
  */
 const casesAPI = {
-  async listCases(): Promise<Case[]> {
-    if (!backendConfigured) return [];
-    
+  async listCases(): Promise<BackendCase[]> {
+    if (!postgresApiConfigured) return [];
     try {
-      const response = await fetch('/api/cases', {
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-      });
-      
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-      }
-      
-      return response.json();
+      return await postgresCasesApi.list();
     } catch (error) {
-      const apiError = parseApiError(error);
-      console.error('Failed to fetch cases:', apiError);
-      throw apiError;
+      throw parseApiError(error);
     }
   },
 
-  async getCase(id: string): Promise<Case> {
-    if (!backendConfigured) {
-      throw new Error('Backend not configured');
-    }
-    
+  async getCase(id: string): Promise<BackendCase> {
     try {
-      const response = await fetch(`/api/cases/${id}`, {
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-      });
-      
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-      }
-      
-      return response.json();
+      return await postgresCasesApi.getById(id);
     } catch (error) {
-      const apiError = parseApiError(error);
-      console.error(`Failed to fetch case ${id}:`, apiError);
-      throw apiError;
+      throw parseApiError(error);
     }
   },
 
-  async createCase(payload: Omit<Case, 'id' | 'uniqueId'>): Promise<Case> {
-    if (!backendConfigured) {
-      throw new Error('Backend not configured');
-    }
-    
+  async createCase(payload: CreateBackendCaseInput): Promise<BackendCase> {
     try {
-      const response = await fetch('/api/cases', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(payload),
-      });
-      
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`);
-      }
-      
-      return response.json();
+      return await postgresCasesApi.create(payload);
     } catch (error) {
-      const apiError = parseApiError(error);
-      console.error('Failed to create case:', apiError);
-      throw apiError;
+      throw parseApiError(error);
     }
   },
 
-  async updateCase(id: string, payload: Partial<Case>): Promise<Case> {
-    if (!backendConfigured) {
-      throw new Error('Backend not configured');
-    }
-    
+  async updateCase(id: string, payload: UpdateBackendCaseInput): Promise<BackendCase> {
     try {
-      const response = await fetch(`/api/cases/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(payload),
-      });
-      
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`);
-      }
-      
-      return response.json();
+      return await postgresCasesApi.update(id, payload);
     } catch (error) {
-      const apiError = parseApiError(error);
-      console.error(`Failed to update case ${id}:`, apiError);
-      throw apiError;
+      throw parseApiError(error);
     }
   },
 };
 
 /**
- * Query hook to fetch all cases with caching
- * Automatically refetches when connection is restored
+ * Query hook to fetch all cases from the PostgreSQL backend API.
  */
 export function useCasesQuery() {
   return useQuery({
     queryKey: ['cases'],
     queryFn: casesAPI.listCases,
-    enabled: backendConfigured,
+    enabled: postgresApiConfigured,
   });
 }
 
 /**
- * Query hook to fetch a single case
+ * Query hook to fetch a single case by ID.
  */
 export function useCaseQuery(id: string | null) {
   return useQuery({
     queryKey: ['cases', id],
-    queryFn: () => (id ? casesAPI.getCase(id) : Promise.reject('No case ID')),
-    enabled: !!id && backendConfigured,
+    queryFn: () => (id ? casesAPI.getCase(id) : Promise.reject(new Error('No case ID'))),
+    enabled: !!id && postgresApiConfigured,
   });
 }
 
 /**
- * Mutation hook to create a new case
- * Automatically updates the cases cache
+ * Mutation hook to create a new case.
  */
 export function useCreateCaseMutation() {
-  const queryClient = useQueryClient();
-  
+  const qc = useQueryClient();
+
   return useMutation({
     mutationFn: casesAPI.createCase,
     onSuccess: (newCase) => {
-      // Add new case to cache
-      queryClient.setQueryData(['cases'], (old: Case[] | undefined) => 
-        old ? [...old, newCase] : [newCase]
-      );
-      // Invalidate to trigger refetch if needed
-      queryClient.invalidateQueries({ queryKey: ['cases'] });
-    },
-    onError: (error) => {
-      const message = error instanceof Error ? error.message : String(error);
-      console.error('Failed to create case:', message);
-      // Error is handled by component via mutation.error
+      qc.setQueryData<BackendCase[]>(['cases'], (old) => (old ? [newCase, ...old] : [newCase]));
+      qc.invalidateQueries({ queryKey: ['cases'] });
     },
   });
 }
 
 /**
- * Mutation hook to update a case
- * Automatically updates individual case cache
+ * Mutation hook to update an open case owned by the signed-in site visitor.
  */
 export function useUpdateCaseMutation() {
-  const queryClient = useQueryClient();
-  
+  const qc = useQueryClient();
+
   return useMutation({
-    mutationFn: ({ id, payload }: { id: string; payload: Partial<Case> }) =>
+    mutationFn: ({ id, payload }: { id: string; payload: UpdateBackendCaseInput }) =>
       casesAPI.updateCase(id, payload),
     onSuccess: (updatedCase) => {
-      // Update individual case in cache
-      queryClient.setQueryData(['cases', updatedCase.id], updatedCase);
-      // Update in cases list
-      queryClient.setQueryData(['cases'], (old: Case[] | undefined) =>
-        old ? old.map((c) => (c.id === updatedCase.id ? updatedCase : c)) : [updatedCase]
+      qc.setQueryData(['cases', updatedCase.id], updatedCase);
+      qc.setQueryData<BackendCase[]>(['cases'], (old) =>
+        old ? old.map((c) => (c.id === updatedCase.id ? updatedCase : c)) : [updatedCase],
       );
-    },
-    onError: (error) => {
-      const message = error instanceof Error ? error.message : String(error);
-      console.error('Failed to update case:', message);
-      // Error is handled by component via mutation.error
     },
   });
 }
 
 /**
- * Utility to manually invalidate cases cache (e.g., after background sync)
+ * Utility to manually invalidate cases cache (e.g., after background sync).
  */
 export function invalidateCasesCache() {
   queryClient.invalidateQueries({ queryKey: ['cases'] });

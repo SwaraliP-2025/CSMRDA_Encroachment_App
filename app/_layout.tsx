@@ -11,6 +11,7 @@ import { registerPushToken } from '../src/push';
 import { refreshLocalExpiryAlerts } from '../src/notify';
 import { useLanguageStore } from '../src/i18n';
 import { QueryProvider } from '../src/QueryProvider';
+import { ErrorBoundary } from '../src/ErrorBoundary';
 
 export default function RootLayout() {
   const language = useLanguageStore((state) => state.language);
@@ -81,29 +82,31 @@ export default function RootLayout() {
   }
 
   return (
-    <QueryProvider>
-      <>
-        <StatusBar style="light" />
-        <Stack screenOptions={{
-          headerStyle: { backgroundColor: colors.navy },
-          headerTintColor: '#fff',
-          headerTitleAlign: 'center',
-          headerTitle: () => <BrandHeader />,
-          headerLeft: ({ canGoBack }) => <BackBrandLeft canGoBack={canGoBack} />,
-          headerRight: () => <MaharashtraHeaderMark />,
-        }}>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="login" options={{ title: language === 'mr' ? 'कर्मचारी लॉगिन' : 'Staff sign-in' }} />
-          <Stack.Screen name="users" options={{ title: language === 'mr' ? 'वापरकर्ता भूमिका' : 'Staff roles' }} />
-          <Stack.Screen name="case/[id]" options={{ title: language === 'mr' ? 'प्रकरण तपशील' : 'Case details' }} />
-          <Stack.Screen name="new" options={{ title: language === 'mr' ? 'स्थळ पाहणी' : 'Site inspection', presentation: 'modal' }} />
-          <Stack.Screen name="site-visit" options={{ title: language === 'mr' ? 'स्थळ पाहणी मार्गदर्शन' : 'Site visit guidance' }} />
-          <Stack.Screen name="check-documents" options={{ title: language === 'mr' ? 'कागदपत्रे तपासा' : 'Check documents' }} />
-          <Stack.Screen name="legacy" options={{ title: language === 'mr' ? 'ऐतिहासिक प्रकरणे' : 'Historical records' }} />
-          <Stack.Screen name="legacy-import" options={{ title: language === 'mr' ? 'ऐतिहासिक नोंदी आयात' : 'Import historical records' }} />
-          <Stack.Screen name="gis" options={{ title: language === 'mr' ? 'CSMRDA GIS नकाशा' : 'CSMRDA GIS map' }} />
-        </Stack>
-      </>
-    </QueryProvider>
+    <ErrorBoundary>
+      <QueryProvider>
+        <>
+          <StatusBar style="light" />
+          <Stack screenOptions={{
+            headerStyle: { backgroundColor: colors.navy },
+            headerTintColor: '#fff',
+            headerTitleAlign: 'center',
+            headerTitle: () => <BrandHeader />,
+            headerLeft: ({ canGoBack }) => <BackBrandLeft canGoBack={canGoBack} />,
+            headerRight: () => <MaharashtraHeaderMark />,
+          }}>
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="login" options={{ title: language === 'mr' ? 'कर्मचारी लॉगिन' : 'Staff sign-in' }} />
+            <Stack.Screen name="users" options={{ title: language === 'mr' ? 'वापरकर्ता भूमिका' : 'Staff roles' }} />
+            <Stack.Screen name="case/[id]" options={{ title: language === 'mr' ? 'प्रकरण तपशील' : 'Case details' }} />
+            <Stack.Screen name="new" options={{ title: language === 'mr' ? 'स्थळ पाहणी' : 'Site inspection', presentation: 'modal' }} />
+            <Stack.Screen name="site-visit" options={{ title: language === 'mr' ? 'स्थळ पाहणी मार्गदर्शन' : 'Site visit guidance' }} />
+            <Stack.Screen name="check-documents" options={{ title: language === 'mr' ? 'कागदपत्रे तपासा' : 'Check documents' }} />
+            <Stack.Screen name="legacy" options={{ title: language === 'mr' ? 'ऐतिहासिक प्रकरणे' : 'Historical records' }} />
+            <Stack.Screen name="legacy-import" options={{ title: language === 'mr' ? 'ऐतिहासिक नोंदी आयात' : 'Import historical records' }} />
+            <Stack.Screen name="gis" options={{ title: language === 'mr' ? 'CSMRDA GIS नकाशा' : 'CSMRDA GIS map' }} />
+          </Stack>
+        </>
+      </QueryProvider>
+    </ErrorBoundary>
   );
 }

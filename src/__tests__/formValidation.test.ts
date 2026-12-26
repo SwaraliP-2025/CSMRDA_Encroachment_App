@@ -31,7 +31,7 @@ describe('Form Validation Schemas', () => {
         village: 'Pune',
         taluka: 'Pune',
         gatNo: '123/A',
-        origin: 'routine_survey' as const,
+        origin: 'department_inspection' as const,
       };
 
       const result = caseCreationSchema.safeParse(invalidData);
@@ -47,7 +47,7 @@ describe('Form Validation Schemas', () => {
         village: 'Pune',
         taluka: 'Pune',
         gatNo: '123/A',
-        origin: 'routine_survey' as const,
+        origin: 'department_inspection' as const,
       };
 
       const result = caseCreationSchema.safeParse(invalidData);
@@ -61,7 +61,7 @@ describe('Form Validation Schemas', () => {
         village: 'Pune',
         taluka: 'Pune',
         gatNo: '123/A',
-        origin: 'routine_survey' as const,
+        origin: 'department_inspection' as const,
       };
 
       const result = caseCreationSchema.safeParse(invalidData);
@@ -78,7 +78,7 @@ describe('Form Validation Schemas', () => {
         village: 'Pune',
         taluka: 'Pune',
         gatNo: '123/A',
-        origin: 'routine_survey' as const,
+        origin: 'department_inspection' as const,
       };
 
       const result = caseCreationSchema.safeParse(validData);
@@ -91,7 +91,7 @@ describe('Form Validation Schemas', () => {
         village: 'Pune',
         taluka: 'Pune',
         gatNo: '', // Empty
-        origin: 'routine_survey' as const,
+        origin: 'department_inspection' as const,
       };
 
       const result = caseCreationSchema.safeParse(invalidData);
@@ -101,12 +101,13 @@ describe('Form Validation Schemas', () => {
       }
     });
 
-    it('should allow optional fields', () => {
+    it('should allow optional fields when origin is provided', () => {
       const minimalData = {
         ownerName: 'John Doe',
         village: 'Pune',
         taluka: 'Pune',
         gatNo: '123/A',
+        origin: 'department_inspection' as const,
       };
 
       const result = caseCreationSchema.safeParse(minimalData);
@@ -138,14 +139,14 @@ describe('Form Validation Schemas', () => {
     it('should include optional citizen action', () => {
       const validData = {
         complied: false,
-        tippani: 'Owner appealed',
-        citizenAction: 'appeal' as const,
+        tippani: 'Owner requested regularisation',
+        citizenAction: 'regularisation_request' as const,
       };
 
       const result = complianceSchema.safeParse(validData);
       expect(result.success).toBe(true);
       if (result.success) {
-        expect(result.data.citizenAction).toBe('appeal');
+        expect(result.data.citizenAction).toBe('regularisation_request');
       }
     });
 

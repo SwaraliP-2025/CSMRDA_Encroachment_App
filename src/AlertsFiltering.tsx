@@ -48,7 +48,7 @@ export function AlertsFilterControls({
   return (
     <Card style={{ gap: 12 }}>
       <View>
-        <T bold style={{ marginBottom: 8 }}>{bilingual('फिल्टर करें', 'Filter by')}</T>
+        <T bold style={{ marginBottom: 8 }}>{bilingual('फिल्टर करा', 'Filter by')}</T>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
           {filters.map((f) => (
             <Pressable
@@ -76,7 +76,7 @@ export function AlertsFilterControls({
       </View>
 
       <View>
-        <T bold style={{ marginBottom: 8 }}>{bilingual('क्रमांकित करें', 'Sort by')}</T>
+        <T bold style={{ marginBottom: 8 }}>{bilingual('क्रमवारी लावा', 'Sort by')}</T>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
           {sorts.map((s) => (
             <Pressable
