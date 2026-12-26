@@ -9,8 +9,8 @@ export function BrandHeader() {
   const language = useLanguageStore((s) => s.language);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 }}>
-      <View style={{ width: 30, height: 42, backgroundColor: '#fff', borderRadius: 4, padding: 2 }}>
-        <Image source={require('../csmrda-logo.png')} accessibilityLabel="CSMRDA logo" resizeMode="contain" style={{ width: '100%', height: '100%' }} />
+      <View style={{ width: 30, height: 42, backgroundColor: '#fff', borderRadius: 4, padding: 2, alignItems: 'center', justifyContent: 'center' }}>
+        <T bold style={{ fontSize: 11, color: '#1A3A5C' }}>CSM</T>
       </View>
       <View style={{ minWidth: 0 }}>
         <T bold style={{ color: '#fff', fontSize: 13 }}>CSMRDA</T>

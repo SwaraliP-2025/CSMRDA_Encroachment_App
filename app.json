@@ -37,11 +37,22 @@
       "permissions": [
         "android.permission.CAMERA",
         "android.permission.ACCESS_COARSE_LOCATION",
-        "android.permission.ACCESS_FINE_LOCATION"
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO"
       ]
     },
     "ios": {
-      "bundleIdentifier": "in.gov.csmrda.encroachment"
+      "bundleIdentifier": "in.gov.csmrda.encroachment",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Allow CSMRDA Encroachment to scan documents and capture case evidence.",
+        "NSPhotoLibraryUsageDescription": "Allow CSMRDA Encroachment to access your photo library.",
+        "NSPhotoLibraryAddUsageDescription": "Allow CSMRDA Encroachment to save photos.",
+        "NSLocationWhenInUseUsageDescription": "Allow CSMRDA Encroachment to attach the site location to inspection photos.",
+        "NSMicrophoneUsageDescription": "Allow CSMRDA Encroachment to record video evidence."
+      }
     }
   }
 }

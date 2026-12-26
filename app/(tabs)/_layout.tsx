@@ -9,10 +9,12 @@ import { ControlPanelMenu } from '../../src/ControlPanelMenu';
 import { backendConfigured } from '../../src/backend';
 import { useLanguageStore, t } from '../../src/i18n';
 import { Icon } from '../../src/icons';
+import { useAuthStore, hasPermission } from '../../src/auth';
 
 export default function TabsLayout() {
   const language = useLanguageStore((s) => s.language);
   const cases = useStore((s) => s.cases);
+  const role = useAuthStore((s) => s.role);
   const now = useNow();
   const expired = getAlerts(operationalCases(cases), now).filter((a) => a.kind !== 'DUE_SOON');
   const shown = useRef('');
@@ -28,6 +30,10 @@ export default function TabsLayout() {
     }
   }, [expired, language]);
 
+  // Role-based tab visibility
+  const canViewAlerts = hasPermission(role, 'canViewAlerts');
+  const canViewCases = hasPermission(role, 'canViewCases');
+
   return (
     <Tabs screenOptions={{
       headerStyle: { backgroundColor: colors.navy },
@@ -41,9 +47,9 @@ export default function TabsLayout() {
       tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.line },
     }}>
       <Tabs.Screen name="index" options={{ title: t('nav.dashboard', language), tabBarLabel: t('nav.dashboard', language), tabBarIcon: ({ color, size }) => <Icon name="dashboard" color={String(color ?? colors.navy)} size={size} /> }} />
-      <Tabs.Screen name="alerts" options={{ title: t('nav.alerts', language), tabBarLabel: t('nav.alerts', language), tabBarIcon: ({ color, size }) => <Icon name="alerts" color={String(color ?? colors.navy)} size={size} />, tabBarBadge: expired.length || undefined }} />
-      <Tabs.Screen name="cases" options={{ title: t('nav.cases', language), tabBarLabel: t('nav.cases', language), tabBarIcon: ({ color, size }) => <Icon name="cases" color={String(color ?? colors.navy)} size={size} /> }} />
-      <Tabs.Screen name="compliance" options={{ title: t('nav.compliance', language), tabBarLabel: t('nav.compliance', language), tabBarIcon: ({ color, size }) => <Icon name="compliance" color={String(color ?? colors.navy)} size={size} /> }} />
+      {canViewAlerts && <Tabs.Screen name="alerts" options={{ title: t('nav.alerts', language), tabBarLabel: t('nav.alerts', language), tabBarIcon: ({ color, size }) => <Icon name="alerts" color={String(color ?? colors.navy)} size={size} />, tabBarBadge: expired.length || undefined }} />}
+      {canViewCases && <Tabs.Screen name="cases" options={{ title: t('nav.cases', language), tabBarLabel: t('nav.cases', language), tabBarIcon: ({ color, size }) => <Icon name="cases" color={String(color ?? colors.navy)} size={size} /> }} />}
+      {canViewCases && <Tabs.Screen name="compliance" options={{ title: t('nav.compliance', language), tabBarLabel: t('nav.compliance', language), tabBarIcon: ({ color, size }) => <Icon name="compliance" color={String(color ?? colors.navy)} size={size} /> }} />}
     </Tabs>
   );
 }
