@@ -171,7 +171,9 @@ export async function saveLocalInspectionPdf(
   };
 }
 
-export async function openLocalInspectionPdf(document: InspectionDocument) {
+export async function getLocalInspectionPdfPreviewUri(
+  document: InspectionDocument,
+): Promise<{ uri: string; cleanup?: () => void }> {
   if (document.uri?.startsWith('indexeddb://')) {
     const id = document.uri.slice('indexeddb://'.length);
     const database = await openDocumentDatabase();
@@ -183,13 +185,25 @@ export async function openLocalInspectionPdf(document: InspectionDocument) {
       request.onerror = () => reject(request.error ?? new Error('Could not read the saved PDF.'));
     });
     const url = URL.createObjectURL(stored.blob);
+    return {
+      uri: url,
+      cleanup: () => URL.revokeObjectURL(url),
+    };
+  }
+  if (!document.uri) throw new Error('The local PDF file is not available on this device.');
+  return { uri: document.uri };
+}
+
+export async function openLocalInspectionPdf(document: InspectionDocument) {
+  if (document.uri?.startsWith('indexeddb://')) {
+    const { uri, cleanup } = await getLocalInspectionPdfPreviewUri(document);
     const link = window.document.createElement('a');
-    link.href = url;
+    link.href = uri;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     link.download = document.fileName;
     link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    if (cleanup) window.setTimeout(cleanup, 60_000);
     return;
   }
   if (!document.uri) throw new Error('The local PDF file is not available on this device.');

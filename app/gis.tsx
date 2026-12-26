@@ -7,6 +7,7 @@ import { colors } from '../src/theme';
 import { downloadRemoteFile } from '../src/backend';
 import { getAppwriteOrigin, getGisPortalUrl } from '../src/gisPortal';
 import LocalGisScreen from '../src/LocalGisScreen';
+import { DocumentPreviewModal, PreviewDocument, formatBytes } from '../src/DocumentPreviewModal';
 
 const portalUrl = getGisPortalUrl();
 const portalOrigin = portalUrl ? new URL(portalUrl).origin : null;
@@ -16,6 +17,7 @@ const legacyBucketId = process.env.EXPO_PUBLIC_APPWRITE_LEGACY_BUCKET_ID?.trim()
 export default function GisPortalScreen() {
   const webView = useRef<WebView<{}>>(null);
   const [loadError, setLoadError] = useState('');
+  const [previewDoc, setPreviewDoc] = useState<PreviewDocument | null>(null);
 
   const openTrustedUrl = (value: string) => {
     try {
@@ -61,7 +63,21 @@ export default function GisPortalScreen() {
       if (!directory.exists) directory.create({ intermediates: true, idempotent: true });
       const file = new File(directory, name);
       await file.write(data);
-      await file.preview({ title: name, mimeType: 'application/pdf' });
+      setPreviewDoc({
+        title: name,
+        subtitle: bilingual('ऐतिहासिक नोटीस PDF', 'Legacy notice PDF'),
+        kind: 'pdf',
+        uri: file.uri,
+        mimeType: 'application/pdf',
+        fileName: name,
+        printable: true,
+        details: [
+          { label: bilingual('फाइल नाव', 'File name'), value: name },
+          { label: bilingual('आकार', 'Size'), value: formatBytes(data.byteLength) },
+          { label: bilingual('स्रोत', 'Source'), value: 'GIS Portal' },
+          { label: bilingual('फाइल ID', 'File ID'), value: fileId },
+        ],
+      });
     } catch (error) {
       Alert.alert(
         bilingual('PDF उघडता आली नाही', 'Could not open PDF'),
@@ -114,6 +130,7 @@ export default function GisPortalScreen() {
           </Card>
         </View>
       )}
+      <DocumentPreviewModal document={previewDoc} onClose={() => setPreviewDoc(null)} />
     </View>
   );
 }

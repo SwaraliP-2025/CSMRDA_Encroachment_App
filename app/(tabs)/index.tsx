@@ -1,10 +1,10 @@
 import React from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Btn, Card, H, LanguageToggle, Pill, Screen, T, bilingual } from '../../src/ui';
+import { Btn, Card, H, LanguageToggle, Screen, T, bilingual } from '../../src/ui';
 import { colors } from '../../src/theme';
 import { useNow, useStore } from '../../src/store';
-import { getStats, NOTICE_NAME, NOTICE_PERIOD_LABEL, operationalCases, stageOf } from '../../src/rules';
+import { getStats, NOTICE_NAME, NOTICE_PERIOD_LABEL, operationalCases } from '../../src/rules';
 import { NoticeNo } from '../../src/types';
 import { backendConfigured } from '../../src/backend';
 import { canWrite, localDemoMode, useAuthStore, hasPermission } from '../../src/auth';
@@ -13,15 +13,14 @@ import { useLanguageStore, t } from '../../src/i18n';
 import { DonutChart, HorizontalBars } from '../../src/charts';
 import { Icon } from '../../src/icons';
 import { VILLAGES, villageDisplayName } from '../../src/villages';
-import { calculateDashboardStats, getDashboardView, getSupervisionAnalytics } from '../../src/dashboardUtils';
+import { calculateDashboardStats, getDashboardView } from '../../src/dashboardUtils';
 import { SupervisionDashboard } from '../../src/SupervisionDashboard';
 import { OfficerDashboardHeader, OfficerQuickActions, OfficerPendingActions } from '../../src/OfficerDashboard';
 
-function Tile({ n, label }: { n: number; label: string }) {
-  return (
+function Tile({ n, label, onPress }: { n: number; label: string; onPress?: () => void }) {
+  const content = (
     <View style={{
-      width: '48%',
-      flexGrow: 1,
+      width: '100%',
       minHeight: 82,
       backgroundColor: colors.card,
       borderRadius: 8,
@@ -32,9 +31,23 @@ function Tile({ n, label }: { n: number; label: string }) {
       padding: 11,
       gap: 5,
     }}>
-      <T bold style={{ fontSize: 23 }}>{n}</T>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <T bold style={{ fontSize: 23 }}>{n}</T>
+        {onPress && <T muted style={{ fontSize: 16 }}>›</T>}
+      </View>
       <T muted style={{ fontSize: 14 }}>{label}</T>
     </View>
+  );
+  if (!onPress) return <View style={{ width: '48%', flexGrow: 1 }}>{content}</View>;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${label}: ${n}`}
+      onPress={onPress}
+      style={({ pressed }) => ({ width: '48%', flexGrow: 1, opacity: pressed ? 0.78 : 1 })}
+    >
+      {content}
+    </Pressable>
   );
 }
 
@@ -93,6 +106,8 @@ export default function Dashboard() {
     color: colors.navy,
   }));
   const expiredAlertCount = dashStats.alerts;
+  const openFiltered = (filter: string) => router.push({ pathname: '/(tabs)/cases', params: { filter } });
+
   return (
     <Screen>
       {role === 'officer' && (
@@ -191,15 +206,15 @@ export default function Dashboard() {
         <>
           <H>{language === 'mr' ? 'मुख्य आकडेवारी' : 'Key statistics'}</H>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            <Tile n={dashStats.properties} label={t('dashboard.properties', language)} />
-            <Tile n={dashStats.complaintCases} label={bilingual('तक्रारीवरून सुरू प्रकरणे', 'Complaint-based cases')} />
-            <Tile n={dashStats.totalNotices} label={t('dashboard.notices', language)} />
-            <Tile n={dashStats.notice1Count} label={t('dashboard.notice1Kpi', language)} />
-            <Tile n={dashStats.notice2Count} label={t('dashboard.notice2Kpi', language)} />
-            <Tile n={dashStats.notice3Count} label={t('dashboard.notice3Kpi', language)} />
-            <Tile n={dashStats.compliant} label={t('dashboard.compliant', language)} />
-            <Tile n={dashStats.pending} label={t('dashboard.pending', language)} />
-            <Tile n={dashStats.regularisation} label={t('dashboard.regularisation', language)} />
+            <Tile n={dashStats.properties} label={t('dashboard.properties', language)} onPress={() => openFiltered('All')} />
+            <Tile n={dashStats.complaintCases} label={bilingual('तक्रारीवरून सुरू प्रकरणे', 'Complaint-based cases')} onPress={() => openFiltered('Complaint')} />
+            <Tile n={dashStats.totalNotices} label={t('dashboard.notices', language)} onPress={() => openFiltered('AllNotices')} />
+            <Tile n={dashStats.notice1Count} label={t('dashboard.notice1Kpi', language)} onPress={() => openFiltered('N1')} />
+            <Tile n={dashStats.notice2Count} label={t('dashboard.notice2Kpi', language)} onPress={() => openFiltered('N2')} />
+            <Tile n={dashStats.notice3Count} label={t('dashboard.notice3Kpi', language)} onPress={() => openFiltered('N3')} />
+            <Tile n={dashStats.compliant} label={t('dashboard.compliant', language)} onPress={() => openFiltered('Compliant')} />
+            <Tile n={dashStats.pending} label={t('dashboard.pending', language)} onPress={() => openFiltered('Pending')} />
+            <Tile n={dashStats.regularisation} label={t('dashboard.regularisation', language)} onPress={() => openFiltered('Regularisation')} />
           </View>
 
           <Card>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, Switch, View } from 'react-native';
+import { Alert, Image, Pressable, Switch, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { Btn, Card, Field, H, Pill, Screen, T, bilingual } from '../../src/ui';
 import { colors } from '../../src/theme';
@@ -10,12 +10,13 @@ import { NoticeDocumentActions } from '../../src/NoticeDocumentActions';
 import { FirstNoticeIssueActions } from '../../src/FirstNoticeIssueActions';
 import { NoticeExpiryReview } from '../../src/NoticeExpiryReview';
 import { currentNotice, DOC_CHECKLIST, DOC_CHECKLIST_MR, fmtDate, fmtRemaining, formatTimelineText, NOTICE_NAME, NOTICE_PERIOD_LABEL } from '../../src/rules';
-import { Case } from '../../src/types';
+import { Case, SitePhoto } from '../../src/types';
 import { canWrite, useAuthStore } from '../../src/auth';
 import { useLanguageStore } from '../../src/i18n';
 import { InspectionDocuments } from '../../src/InspectionDocuments';
 import { VILLAGES, villageDisplayName } from '../../src/villages';
 import { backendConfigured } from '../../src/backend';
+import { DocumentPreviewModal, PreviewDocument } from '../../src/DocumentPreviewModal';
 
 function Khulasa({ c, now }: { c: Case; now: number }) {
   const language = useLanguageStore((s) => s.language);
@@ -97,7 +98,35 @@ export default function CaseScreen() {
   const role = useAuthStore((s) => s.role);
   const writable = canWrite(role) && !(backendConfigured && c?.isDemo);
   const now = useNow();
+  const [previewDoc, setPreviewDoc] = useState<PreviewDocument | null>(null);
   if (!c) return <Screen><T>{bilingual('प्रकरण आढळले नाही.', 'Case not found.')}</T></Screen>;
+
+  const openSitePhoto = (photo: SitePhoto, index: number) => {
+    if (!photo.uri) {
+      Alert.alert(
+        bilingual('छायाचित्र उपलब्ध नाही', 'Photo unavailable'),
+        bilingual('हे छायाचित्र या उपकरणावर उपलब्ध नाही.', 'This photo is not available on this device.'),
+      );
+      return;
+    }
+    setPreviewDoc({
+      title: `${bilingual('स्थळ छायाचित्र', 'Site photo')} ${index + 1}`,
+      subtitle: `${c.uniqueId} · ${c.ownerName}`,
+      kind: 'image',
+      uri: photo.uri,
+      mimeType: 'image/jpeg',
+      fileName: photo.fileName,
+      details: [
+        { label: bilingual('फाइल नाव', 'File name'), value: photo.fileName },
+        { label: bilingual('वेळ', 'Captured'), value: fmtDate(photo.capturedAt) },
+        { label: bilingual('GPS स्थान', 'GPS'), value: `${photo.latitude.toFixed(6)}, ${photo.longitude.toFixed(6)}` },
+        ...(photo.accuracy !== undefined
+          ? [{ label: bilingual('अचूकता', 'Accuracy'), value: `±${Math.round(photo.accuracy)} m` }]
+          : []),
+        { label: bilingual('गाव / गट', 'Village / Gat'), value: `${villageName} · ${c.gatNo}` },
+      ],
+    });
+  };
 
   const cur = currentNotice(c);
   const expired = c.status === 'open' && !!cur && now >= cur.dueAt;
@@ -193,6 +222,38 @@ export default function CaseScreen() {
         </Card>
       )}
       {c.inspection && <InspectionDocuments caseRecord={c} />}
+      {!!c.inspection?.sitePhotos?.length && (
+        <Card>
+          <H>{bilingual('स्थळ पाहणी छायाचित्रे', 'Site inspection photos')}</H>
+          <View style={{ gap: 10 }}>
+            {c.inspection.sitePhotos.map((photo, index) => (
+              <View key={photo.id} style={{ gap: 6, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: colors.line }}>
+                {!!photo.uri && (
+                  <Pressable onPress={() => openSitePhoto(photo, index)}>
+                    <Image
+                      source={{ uri: photo.uri }}
+                      resizeMode="cover"
+                      style={{ width: '100%', height: 190, borderRadius: 6, backgroundColor: '#E5E7EB' }}
+                    />
+                  </Pressable>
+                )}
+                <T muted style={{ fontSize: 13 }}>
+                  {photo.fileName} · {fmtDate(photo.capturedAt)}
+                </T>
+                <T muted style={{ fontSize: 13 }}>
+                  GPS: {photo.latitude.toFixed(6)}, {photo.longitude.toFixed(6)}
+                  {photo.accuracy !== undefined ? ` (±${Math.round(photo.accuracy)} m)` : ''}
+                </T>
+                <Btn
+                  kind="ghost"
+                  label={bilingual('अ‍ॅपमध्ये पूर्वावलोकन पहा', 'Preview in app')}
+                  onPress={() => openSitePhoto(photo, index)}
+                />
+              </View>
+            ))}
+          </View>
+        </Card>
+      )}
 
       {c.compliance[2] && (!writable || cur?.no !== 2) && (
         <Card>
@@ -260,7 +321,9 @@ export default function CaseScreen() {
           {!!n.noticeId && <T>{bilingual('नोटीस ID', 'Notice ID')}: {n.noticeId}</T>}
           <T>{bilingual('जावक क्रमांक', 'Outward no.')}: {n.outwardNo ?? bilingual('नियुक्त नाही', 'Not assigned')}</T>
           <T muted>{bilingual('जारी', 'Issued')} {fmtDate(n.issuedAt)} · {bilingual('अंतिम तारीख', 'Due')} {fmtDate(n.dueAt)}</T>
-          {writable && <NoticeDocumentActions caseRecord={c} notice={n} />}
+          {(writable || !!n.documentUri || !!n.storagePath) && (
+            <NoticeDocumentActions caseRecord={c} notice={n} readOnly={!writable} />
+          )}
         </Card>
       ))}
 
@@ -270,6 +333,7 @@ export default function CaseScreen() {
           <T key={i} muted>{fmtDate(l.at)}: {formatTimelineText(l.text, language)}</T>
         ))}
       </Card>
+      <DocumentPreviewModal document={previewDoc} onClose={() => setPreviewDoc(null)} />
     </Screen>
   );
 }

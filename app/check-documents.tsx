@@ -6,6 +6,7 @@ import { colors } from '../src/theme';
 import { useLanguageStore } from '../src/i18n';
 import { useStore } from '../src/store';
 import { DocumentRequirementsCard, DocumentVerificationSummary } from '../src/DocumentChecker';
+import { InspectionDocuments } from '../src/InspectionDocuments';
 import { DOC_CHECKLIST, DOC_CHECKLIST_MR } from '../src/rules';
 import { useAuthStore, hasPermission } from '../src/auth';
 
@@ -151,6 +152,9 @@ export default function CheckDocumentsScreen() {
             <T muted>{bilingual('कोणतेही कागदपत्र तपासलेले नाही.', 'No documents verified')}</T>
           </Card>
         )}
+
+        {/* Attached Inspection PDFs with In-App Preview */}
+        {inspection && <InspectionDocuments caseRecord={caseRecord} />}
 
         {/* Action Buttons */}
         <View style={{ gap: 8 }}>

@@ -1,25 +1,25 @@
 import React, { useMemo } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { Card, H, T, bilingual } from './ui';
 import { colors } from './theme';
 import { Case } from './types';
-import { getSupervisionAnalytics, calculateDashboardStats } from './dashboardUtils';
+import { getSupervisionAnalytics } from './dashboardUtils';
 import { StaffRole } from './auth';
 import { useLanguageStore, t } from './i18n';
 import { DonutChart, HorizontalBars } from './charts';
 import { NOTICE_NAME, NOTICE_PERIOD_LABEL } from './rules';
-import { NoticeNo } from './types';
 
 interface Tile {
   n: number;
   label: string;
+  onPress?: () => void;
 }
 
-function TileComponent({ n, label }: Tile) {
-  return (
+function TileComponent({ n, label, onPress }: Tile) {
+  const inner = (
     <View style={{
-      width: '48%',
-      flexGrow: 1,
+      width: '100%',
       minHeight: 82,
       backgroundColor: colors.card,
       borderRadius: 8,
@@ -30,9 +30,23 @@ function TileComponent({ n, label }: Tile) {
       padding: 11,
       gap: 5,
     }}>
-      <T bold style={{ fontSize: 23 }}>{n}</T>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <T bold style={{ fontSize: 23 }}>{n}</T>
+        {onPress && <T muted style={{ fontSize: 16 }}>›</T>}
+      </View>
       <T muted style={{ fontSize: 14 }}>{label}</T>
     </View>
+  );
+  if (!onPress) return <View style={{ width: '48%', flexGrow: 1 }}>{inner}</View>;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${label}: ${n}`}
+      onPress={onPress}
+      style={({ pressed }) => ({ width: '48%', flexGrow: 1, opacity: pressed ? 0.78 : 1 })}
+    >
+      {inner}
+    </Pressable>
   );
 }
 
@@ -43,8 +57,10 @@ interface SupervisionDashboardProps {
 }
 
 export function SupervisionDashboard({ cases, now, role }: SupervisionDashboardProps) {
+  const router = useRouter();
   const language = useLanguageStore((s) => s.language);
   const analytics = useMemo(() => getSupervisionAnalytics(cases, now), [cases, now]);
+  const openFiltered = (filter: string) => router.push({ pathname: '/(tabs)/cases', params: { filter } });
 
   // Status distribution for donut chart
   const statusData = [
@@ -91,10 +107,10 @@ export function SupervisionDashboard({ cases, now, role }: SupervisionDashboardP
       <Card>
         <H>{bilingual('मुख्य मेट्रिक्स', 'Key Metrics')}</H>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          <TileComponent n={analytics.properties} label={t('dashboard.properties', language)} />
-          <TileComponent n={analytics.complaintBasedCases} label={bilingual('तक्रारीवरून प्रकरणे', 'Complaint-based')} />
-          <TileComponent n={analytics.alerts} label={bilingual('अनुपालन अनुस्मारक', 'Compliance alerts')} />
-          <TileComponent n={totalCases} label={bilingual('एकूण प्रकरणे', 'Total cases')} />
+          <TileComponent n={analytics.properties} label={t('dashboard.properties', language)} onPress={() => openFiltered('All')} />
+          <TileComponent n={analytics.complaintBasedCases} label={bilingual('तक्रारीवरून प्रकरणे', 'Complaint-based')} onPress={() => openFiltered('Complaint')} />
+          <TileComponent n={analytics.alerts} label={bilingual('अनुपालन अनुस्मारक', 'Compliance alerts')} onPress={() => openFiltered('Expired')} />
+          <TileComponent n={totalCases} label={bilingual('एकूण प्रकरणे', 'Total cases')} onPress={() => openFiltered('All')} />
         </View>
       </Card>
 
@@ -102,10 +118,10 @@ export function SupervisionDashboard({ cases, now, role }: SupervisionDashboardP
       <Card>
         <H>{bilingual('नोटीस आकडेवारी', 'Notice Statistics')}</H>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
-          <TileComponent n={analytics.firstNotices} label={t('dashboard.notice1Kpi', language)} />
-          <TileComponent n={analytics.secondNotices} label={t('dashboard.notice2Kpi', language)} />
-          <TileComponent n={analytics.thirdNotices} label={t('dashboard.notice3Kpi', language)} />
-          <TileComponent n={analytics.totalNotices} label={t('dashboard.notices', language)} />
+          <TileComponent n={analytics.firstNotices} label={t('dashboard.notice1Kpi', language)} onPress={() => openFiltered('N1')} />
+          <TileComponent n={analytics.secondNotices} label={t('dashboard.notice2Kpi', language)} onPress={() => openFiltered('N2')} />
+          <TileComponent n={analytics.thirdNotices} label={t('dashboard.notice3Kpi', language)} onPress={() => openFiltered('N3')} />
+          <TileComponent n={analytics.totalNotices} label={t('dashboard.notices', language)} onPress={() => openFiltered('AllNotices')} />
         </View>
 
         {analytics.totalNotices > 0 && (
@@ -120,10 +136,10 @@ export function SupervisionDashboard({ cases, now, role }: SupervisionDashboardP
       <Card>
         <H>{bilingual('अनुपालन व परिणाम', 'Compliance & Outcomes')}</H>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          <TileComponent n={analytics.compliant} label={t('dashboard.compliant', language)} />
-          <TileComponent n={analytics.regularized} label={t('dashboard.regularisation', language)} />
-          <TileComponent n={analytics.expiredCases} label={bilingual('मुदत संपली', 'Expired')} />
-          <TileComponent n={analytics.activeCases} label={bilingual('सुरू', 'Active')} />
+          <TileComponent n={analytics.compliant} label={t('dashboard.compliant', language)} onPress={() => openFiltered('Compliant')} />
+          <TileComponent n={analytics.regularized} label={t('dashboard.regularisation', language)} onPress={() => openFiltered('Regularisation')} />
+          <TileComponent n={analytics.expiredCases} label={bilingual('मुदत संपली', 'Expired')} onPress={() => openFiltered('Expired')} />
+          <TileComponent n={analytics.activeCases} label={bilingual('सुरू', 'Active')} onPress={() => openFiltered('Active')} />
         </View>
       </Card>
 
@@ -141,10 +157,10 @@ export function SupervisionDashboard({ cases, now, role }: SupervisionDashboardP
       <Card>
         <H>{bilingual('मुदत अनुवर्तन', 'Deadline Tracking')}</H>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          <TileComponent n={analytics.activeCases} label={bilingual('सुरू - मुदतीत', 'Active - within deadline')} />
-          <TileComponent n={analytics.expiredCases} label={bilingual('मुदत उलटली', 'Deadline exceeded')} />
-          <TileComponent n={analytics.panchnama} label={bilingual('पंचनामा टप्पा', 'Panchnama stage')} />
-          <TileComponent n={analytics.closedCases} label={bilingual('निकाली', 'Closed')} />
+          <TileComponent n={analytics.activeCases} label={bilingual('सुरू - मुदतीत', 'Active - within deadline')} onPress={() => openFiltered('Active')} />
+          <TileComponent n={analytics.expiredCases} label={bilingual('मुदत उलटली', 'Deadline exceeded')} onPress={() => openFiltered('Expired')} />
+          <TileComponent n={analytics.panchnama} label={bilingual('पंचनामा टप्पा', 'Panchnama stage')} onPress={() => openFiltered('Panchnama')} />
+          <TileComponent n={analytics.closedCases} label={bilingual('निकाली', 'Closed')} onPress={() => openFiltered('Closed')} />
         </View>
       </Card>
 
